@@ -1,0 +1,350 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		32B35AC4439B32CE51723868 /* MoscowCityApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7301B06C0AA222E421FC7BB /* MoscowCityApp.swift */; };
+		345C05D1C1574EFA2F34309B /* CitySoundManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 063080371117096A4EFF759C /* CitySoundManager.swift */; };
+		6028C0AB03743CDF559E9090 /* MoscowGameController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6237572BB0FE455567E571B /* MoscowGameController.swift */; };
+		2D582CD94ECBFECE3F393E19 /* CityModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C13010B499EDA54F9646AD9A /* CityModels.swift */; };
+		BD64A609434D44730C5F2AF9 /* MoscowControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 370108EA2A139DA265D78254 /* MoscowControls.swift */; };
+		F55A350A220253BD11983852 /* MoscowGameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62E6FE401FBDB68C1F8AFE85 /* MoscowGameView.swift */; };
+		23589B9B97BD76EE9D3045FA /* MoscowModals.swift in Sources */ = {isa = PBXBuildFile; fileRef = 027D891141E48DEC80B9BDDA /* MoscowModals.swift */; };
+		027EBB6C6DCBE95CA5233090 /* MoscowMapBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = F87FBC8617E4F0446CD7C775 /* MoscowMapBuilder.swift */; };
+		CF92EE5E3012C71213D9EAA7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3367686C7DDF81494F40C969 /* Assets.xcassets */; };
+		BAD141598B02A166896160C4 /* asphalt.png in Resources */ = {isa = PBXBuildFile; fileRef = 1CC7123BEC1023A0C82ACC6B /* asphalt.png */; };
+		4C638CBF4E6F4906F2EDB7A1 /* bridge_deck.png in Resources */ = {isa = PBXBuildFile; fileRef = AA46BA4E96FBE568EF0192D4 /* bridge_deck.png */; };
+		5EC72E93C990CCC5DC6FAE3A /* building_facade.png in Resources */ = {isa = PBXBuildFile; fileRef = DECC3BFBCDF43F5F6108B115 /* building_facade.png */; };
+		679E7629B549F13555ED3B3E /* car_bmwM5.png in Resources */ = {isa = PBXBuildFile; fileRef = A2ED8A9EEA7709FC3FE460A5 /* car_bmwM5.png */; };
+		BF58260C4E7C0FCDBE172721 /* car_changan.png in Resources */ = {isa = PBXBuildFile; fileRef = 3D0B3B11B9EC3C9EDC60186C /* car_changan.png */; };
+		1865351EDF3DB8FAC6BD6CDE /* car_chery.png in Resources */ = {isa = PBXBuildFile; fileRef = A8914080698CF1693F63E5A5 /* car_chery.png */; };
+		36026AF8441C106494D98C15 /* car_geely.png in Resources */ = {isa = PBXBuildFile; fileRef = CDA3EEAB8CE6D7404F58566F /* car_geely.png */; };
+		44DE03E7A63B64E305C4B673 /* car_haval.png in Resources */ = {isa = PBXBuildFile; fileRef = EED966777C0E850EBD033677 /* car_haval.png */; };
+		E8BCF35B2BFA5C1CF68C08FE /* car_hyundai.png in Resources */ = {isa = PBXBuildFile; fileRef = ED3647122E2C4D7AB77475F0 /* car_hyundai.png */; };
+		5FEA9DF029034646D1BCEDD5 /* car_kiaK5.png in Resources */ = {isa = PBXBuildFile; fileRef = C79E79294B59D164EFDA373F /* car_kiaK5.png */; };
+		1F17316A27A0BB7EBCE61981 /* car_mercedes.png in Resources */ = {isa = PBXBuildFile; fileRef = A0E2FC5547BB21DDDCA5506A /* car_mercedes.png */; };
+		28B829FCFB995454D9952A5F /* car_opel.png in Resources */ = {isa = PBXBuildFile; fileRef = 00278B21AB2B749B7AD20B75 /* car_opel.png */; };
+		391853436631586FEB519140 /* car_police_livery.png in Resources */ = {isa = PBXBuildFile; fileRef = 1DED2D8908A25A811D44B8F8 /* car_police_livery.png */; };
+		01C6A986E7776EEA2E4ABB99 /* car_toyotaCamry.png in Resources */ = {isa = PBXBuildFile; fileRef = 6271D4447EC4596C08D71891 /* car_toyotaCamry.png */; };
+		7C8D374FB492F43F6BA7F0CD /* car_wheel_tire.png in Resources */ = {isa = PBXBuildFile; fileRef = D5A3D85A9F209ADC9AE8FD70 /* car_wheel_tire.png */; };
+		EC12AF0F71CCDB855FCF17E3 /* carbon_spoiler.png in Resources */ = {isa = PBXBuildFile; fileRef = 3BD18289E00219502E6872B2 /* carbon_spoiler.png */; };
+		A1350E8E2D0F75823BC1A5C0 /* env_sky.png in Resources */ = {isa = PBXBuildFile; fileRef = 0974E2E778F73D241C68F65D /* env_sky.png */; };
+		BFF29A61372167A567D797AF /* kremlin_brick.png in Resources */ = {isa = PBXBuildFile; fileRef = CAA09F8832A4E8A30E85ED41 /* kremlin_brick.png */; };
+		5DD83DA3C8BE1064BAC77145 /* msu_stone.png in Resources */ = {isa = PBXBuildFile; fileRef = E20AC04004E86A78D0531491 /* msu_stone.png */; };
+		3DA812E6C0CF09AA5F5B6E3F /* park_grass.png in Resources */ = {isa = PBXBuildFile; fileRef = BFDBBE1602C0FBB6B01E7288 /* park_grass.png */; };
+		0138F6EC2AFB7BCC686915D6 /* sidewalk_cobble.png in Resources */ = {isa = PBXBuildFile; fileRef = CE15E3095EFF451839F6C498 /* sidewalk_cobble.png */; };
+		0C8FF683FB75A6E9F8D844B0 /* skyscraper_glass.png in Resources */ = {isa = PBXBuildFile; fileRef = BEF6776288FC0A670BEA9C01 /* skyscraper_glass.png */; };
+		78C59E70BB6F99C37572190F /* water_river.png in Resources */ = {isa = PBXBuildFile; fileRef = 918866F408BC9D58679C072F /* water_river.png */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		9C4C948AEE0452D5F749CD01 /* MoscowCity3D.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MoscowCity3D.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E7301B06C0AA222E421FC7BB /* MoscowCityApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MoscowCityApp.swift"; path = "Sources/App/MoscowCityApp.swift"; sourceTree = "<group>"; };
+		063080371117096A4EFF759C /* CitySoundManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CitySoundManager.swift"; path = "Sources/Audio/CitySoundManager.swift"; sourceTree = "<group>"; };
+		A6237572BB0FE455567E571B /* MoscowGameController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MoscowGameController.swift"; path = "Sources/Game/MoscowGameController.swift"; sourceTree = "<group>"; };
+		C13010B499EDA54F9646AD9A /* CityModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CityModels.swift"; path = "Sources/Models/CityModels.swift"; sourceTree = "<group>"; };
+		370108EA2A139DA265D78254 /* MoscowControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MoscowControls.swift"; path = "Sources/UI/MoscowControls.swift"; sourceTree = "<group>"; };
+		62E6FE401FBDB68C1F8AFE85 /* MoscowGameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MoscowGameView.swift"; path = "Sources/UI/MoscowGameView.swift"; sourceTree = "<group>"; };
+		027D891141E48DEC80B9BDDA /* MoscowModals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MoscowModals.swift"; path = "Sources/UI/MoscowModals.swift"; sourceTree = "<group>"; };
+		F87FBC8617E4F0446CD7C775 /* MoscowMapBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MoscowMapBuilder.swift"; path = "Sources/World/MoscowMapBuilder.swift"; sourceTree = "<group>"; };
+		3367686C7DDF81494F40C969 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = "Assets.xcassets"; path = "Resources/Assets.xcassets"; sourceTree = "<group>"; };
+		1CC7123BEC1023A0C82ACC6B /* asphalt.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "asphalt.png"; path = "Resources/Textures/asphalt.png"; sourceTree = "<group>"; };
+		AA46BA4E96FBE568EF0192D4 /* bridge_deck.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "bridge_deck.png"; path = "Resources/Textures/bridge_deck.png"; sourceTree = "<group>"; };
+		DECC3BFBCDF43F5F6108B115 /* building_facade.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "building_facade.png"; path = "Resources/Textures/building_facade.png"; sourceTree = "<group>"; };
+		A2ED8A9EEA7709FC3FE460A5 /* car_bmwM5.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "car_bmwM5.png"; path = "Resources/Textures/car_bmwM5.png"; sourceTree = "<group>"; };
+		3D0B3B11B9EC3C9EDC60186C /* car_changan.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "car_changan.png"; path = "Resources/Textures/car_changan.png"; sourceTree = "<group>"; };
+		A8914080698CF1693F63E5A5 /* car_chery.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "car_chery.png"; path = "Resources/Textures/car_chery.png"; sourceTree = "<group>"; };
+		CDA3EEAB8CE6D7404F58566F /* car_geely.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "car_geely.png"; path = "Resources/Textures/car_geely.png"; sourceTree = "<group>"; };
+		EED966777C0E850EBD033677 /* car_haval.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "car_haval.png"; path = "Resources/Textures/car_haval.png"; sourceTree = "<group>"; };
+		ED3647122E2C4D7AB77475F0 /* car_hyundai.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "car_hyundai.png"; path = "Resources/Textures/car_hyundai.png"; sourceTree = "<group>"; };
+		C79E79294B59D164EFDA373F /* car_kiaK5.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "car_kiaK5.png"; path = "Resources/Textures/car_kiaK5.png"; sourceTree = "<group>"; };
+		A0E2FC5547BB21DDDCA5506A /* car_mercedes.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "car_mercedes.png"; path = "Resources/Textures/car_mercedes.png"; sourceTree = "<group>"; };
+		00278B21AB2B749B7AD20B75 /* car_opel.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "car_opel.png"; path = "Resources/Textures/car_opel.png"; sourceTree = "<group>"; };
+		1DED2D8908A25A811D44B8F8 /* car_police_livery.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "car_police_livery.png"; path = "Resources/Textures/car_police_livery.png"; sourceTree = "<group>"; };
+		6271D4447EC4596C08D71891 /* car_toyotaCamry.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "car_toyotaCamry.png"; path = "Resources/Textures/car_toyotaCamry.png"; sourceTree = "<group>"; };
+		D5A3D85A9F209ADC9AE8FD70 /* car_wheel_tire.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "car_wheel_tire.png"; path = "Resources/Textures/car_wheel_tire.png"; sourceTree = "<group>"; };
+		3BD18289E00219502E6872B2 /* carbon_spoiler.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "carbon_spoiler.png"; path = "Resources/Textures/carbon_spoiler.png"; sourceTree = "<group>"; };
+		0974E2E778F73D241C68F65D /* env_sky.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "env_sky.png"; path = "Resources/Textures/env_sky.png"; sourceTree = "<group>"; };
+		CAA09F8832A4E8A30E85ED41 /* kremlin_brick.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "kremlin_brick.png"; path = "Resources/Textures/kremlin_brick.png"; sourceTree = "<group>"; };
+		E20AC04004E86A78D0531491 /* msu_stone.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "msu_stone.png"; path = "Resources/Textures/msu_stone.png"; sourceTree = "<group>"; };
+		BFDBBE1602C0FBB6B01E7288 /* park_grass.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "park_grass.png"; path = "Resources/Textures/park_grass.png"; sourceTree = "<group>"; };
+		CE15E3095EFF451839F6C498 /* sidewalk_cobble.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "sidewalk_cobble.png"; path = "Resources/Textures/sidewalk_cobble.png"; sourceTree = "<group>"; };
+		BEF6776288FC0A670BEA9C01 /* skyscraper_glass.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "skyscraper_glass.png"; path = "Resources/Textures/skyscraper_glass.png"; sourceTree = "<group>"; };
+		918866F408BC9D58679C072F /* water_river.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "water_river.png"; path = "Resources/Textures/water_river.png"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		424153ED3CD079DB4DB459AF /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		B9340614599AB78F485950C7 = {
+			isa = PBXGroup;
+			children = (
+				1507F349832A04790D3C1273 /* Sources */,
+				AAE953452CCD6DDD91445CEA /* Resources */,
+				547D009064F7C3F13BEF3460 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		547D009064F7C3F13BEF3460 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				9C4C948AEE0452D5F749CD01 /* MoscowCity3D.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		1507F349832A04790D3C1273 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				E7301B06C0AA222E421FC7BB /* MoscowCityApp.swift */,
+				063080371117096A4EFF759C /* CitySoundManager.swift */,
+				A6237572BB0FE455567E571B /* MoscowGameController.swift */,
+				C13010B499EDA54F9646AD9A /* CityModels.swift */,
+				370108EA2A139DA265D78254 /* MoscowControls.swift */,
+				62E6FE401FBDB68C1F8AFE85 /* MoscowGameView.swift */,
+				027D891141E48DEC80B9BDDA /* MoscowModals.swift */,
+				F87FBC8617E4F0446CD7C775 /* MoscowMapBuilder.swift */,
+			);
+			name = Sources;
+			sourceTree = "<group>";
+		};
+		AAE953452CCD6DDD91445CEA /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				3367686C7DDF81494F40C969 /* Assets.xcassets */,
+				1CC7123BEC1023A0C82ACC6B /* asphalt.png */,
+				AA46BA4E96FBE568EF0192D4 /* bridge_deck.png */,
+				DECC3BFBCDF43F5F6108B115 /* building_facade.png */,
+				A2ED8A9EEA7709FC3FE460A5 /* car_bmwM5.png */,
+				3D0B3B11B9EC3C9EDC60186C /* car_changan.png */,
+				A8914080698CF1693F63E5A5 /* car_chery.png */,
+				CDA3EEAB8CE6D7404F58566F /* car_geely.png */,
+				EED966777C0E850EBD033677 /* car_haval.png */,
+				ED3647122E2C4D7AB77475F0 /* car_hyundai.png */,
+				C79E79294B59D164EFDA373F /* car_kiaK5.png */,
+				A0E2FC5547BB21DDDCA5506A /* car_mercedes.png */,
+				00278B21AB2B749B7AD20B75 /* car_opel.png */,
+				1DED2D8908A25A811D44B8F8 /* car_police_livery.png */,
+				6271D4447EC4596C08D71891 /* car_toyotaCamry.png */,
+				D5A3D85A9F209ADC9AE8FD70 /* car_wheel_tire.png */,
+				3BD18289E00219502E6872B2 /* carbon_spoiler.png */,
+				0974E2E778F73D241C68F65D /* env_sky.png */,
+				CAA09F8832A4E8A30E85ED41 /* kremlin_brick.png */,
+				E20AC04004E86A78D0531491 /* msu_stone.png */,
+				BFDBBE1602C0FBB6B01E7288 /* park_grass.png */,
+				CE15E3095EFF451839F6C498 /* sidewalk_cobble.png */,
+				BEF6776288FC0A670BEA9C01 /* skyscraper_glass.png */,
+				918866F408BC9D58679C072F /* water_river.png */,
+			);
+			name = Resources;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		3A030D352DE1D172AF6254ED /* MoscowCity3D */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F2F62AAE534BA46EC59716F3 /* Build configuration list for PBXNativeTarget "MoscowCity3D" */;
+			buildPhases = (
+				7A70D71C385290AF96BF1031 /* Sources */,
+				424153ED3CD079DB4DB459AF /* Frameworks */,
+				285BB1C1430063331E9F5DD0 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MoscowCity3D;
+			productName = MoscowCity3D;
+			productReference = 9C4C948AEE0452D5F749CD01 /* MoscowCity3D.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		7CB1A4AF62AADA5D9AAF70B2 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = 7EF2517A8FE63F4681EC5EEA /* Build configuration list for PBXProject "MoscowCity3D" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = ru;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				ru,
+				Base,
+			);
+			mainGroup = B9340614599AB78F485950C7;
+			productRefGroup = 547D009064F7C3F13BEF3460 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				3A030D352DE1D172AF6254ED /* MoscowCity3D */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		285BB1C1430063331E9F5DD0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CF92EE5E3012C71213D9EAA7 /* Assets.xcassets in Resources */,
+				BAD141598B02A166896160C4 /* asphalt.png in Resources */,
+				4C638CBF4E6F4906F2EDB7A1 /* bridge_deck.png in Resources */,
+				5EC72E93C990CCC5DC6FAE3A /* building_facade.png in Resources */,
+				679E7629B549F13555ED3B3E /* car_bmwM5.png in Resources */,
+				BF58260C4E7C0FCDBE172721 /* car_changan.png in Resources */,
+				1865351EDF3DB8FAC6BD6CDE /* car_chery.png in Resources */,
+				36026AF8441C106494D98C15 /* car_geely.png in Resources */,
+				44DE03E7A63B64E305C4B673 /* car_haval.png in Resources */,
+				E8BCF35B2BFA5C1CF68C08FE /* car_hyundai.png in Resources */,
+				5FEA9DF029034646D1BCEDD5 /* car_kiaK5.png in Resources */,
+				1F17316A27A0BB7EBCE61981 /* car_mercedes.png in Resources */,
+				28B829FCFB995454D9952A5F /* car_opel.png in Resources */,
+				391853436631586FEB519140 /* car_police_livery.png in Resources */,
+				01C6A986E7776EEA2E4ABB99 /* car_toyotaCamry.png in Resources */,
+				7C8D374FB492F43F6BA7F0CD /* car_wheel_tire.png in Resources */,
+				EC12AF0F71CCDB855FCF17E3 /* carbon_spoiler.png in Resources */,
+				A1350E8E2D0F75823BC1A5C0 /* env_sky.png in Resources */,
+				BFF29A61372167A567D797AF /* kremlin_brick.png in Resources */,
+				5DD83DA3C8BE1064BAC77145 /* msu_stone.png in Resources */,
+				3DA812E6C0CF09AA5F5B6E3F /* park_grass.png in Resources */,
+				0138F6EC2AFB7BCC686915D6 /* sidewalk_cobble.png in Resources */,
+				0C8FF683FB75A6E9F8D844B0 /* skyscraper_glass.png in Resources */,
+				78C59E70BB6F99C37572190F /* water_river.png in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		7A70D71C385290AF96BF1031 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				32B35AC4439B32CE51723868 /* MoscowCityApp.swift in Sources */,
+				345C05D1C1574EFA2F34309B /* CitySoundManager.swift in Sources */,
+				6028C0AB03743CDF559E9090 /* MoscowGameController.swift in Sources */,
+				2D582CD94ECBFECE3F393E19 /* CityModels.swift in Sources */,
+				BD64A609434D44730C5F2AF9 /* MoscowControls.swift in Sources */,
+				F55A350A220253BD11983852 /* MoscowGameView.swift in Sources */,
+				23589B9B97BD76EE9D3045FA /* MoscowModals.swift in Sources */,
+				027EBB6C6DCBE95CA5233090 /* MoscowMapBuilder.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		3C2040FA75B30C868EA1BF2B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		3BC396F649FA0A5A668A8215 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		45C057F0E603F488CD98DF40 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Москва 3D";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIRequiresFullScreen = YES;
+				INFOPLIST_KEY_UIStatusBarHidden = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.moscowcity3d.game;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		5568F82B2413F79477B7C1E8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Москва 3D";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIRequiresFullScreen = YES;
+				INFOPLIST_KEY_UIStatusBarHidden = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.moscowcity3d.game;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		7EF2517A8FE63F4681EC5EEA /* Build configuration list for PBXProject "MoscowCity3D" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3C2040FA75B30C868EA1BF2B /* Debug */,
+				3BC396F649FA0A5A668A8215 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F2F62AAE534BA46EC59716F3 /* Build configuration list for PBXNativeTarget "MoscowCity3D" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				45C057F0E603F488CD98DF40 /* Debug */,
+				5568F82B2413F79477B7C1E8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 7CB1A4AF62AADA5D9AAF70B2 /* Project object */;
+}
