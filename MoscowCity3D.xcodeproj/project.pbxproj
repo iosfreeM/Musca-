@@ -39,6 +39,9 @@
 		0138F6EC2AFB7BCC686915D6 /* sidewalk_cobble.png in Resources */ = {isa = PBXBuildFile; fileRef = CE15E3095EFF451839F6C498 /* sidewalk_cobble.png */; };
 		0C8FF683FB75A6E9F8D844B0 /* skyscraper_glass.png in Resources */ = {isa = PBXBuildFile; fileRef = BEF6776288FC0A670BEA9C01 /* skyscraper_glass.png */; };
 		78C59E70BB6F99C37572190F /* water_river.png in Resources */ = {isa = PBXBuildFile; fileRef = 918866F408BC9D58679C072F /* water_river.png */; };
+		C66165F78D714009B685595A /* player_jacket.png in Resources */ = {isa = PBXBuildFile; fileRef = B8D0A7EFE54C438BA50AC0D3 /* player_jacket.png */; };
+		9055213C3C20469382994258 /* char_denim.png in Resources */ = {isa = PBXBuildFile; fileRef = 0B2B6B7F9CAE4A7A813A5105 /* char_denim.png */; };
+		5E2886297A04441E9932D5A0 /* char_face.png in Resources */ = {isa = PBXBuildFile; fileRef = DA7846BE11C0471389E6D355 /* char_face.png */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -75,6 +78,9 @@
 		CE15E3095EFF451839F6C498 /* sidewalk_cobble.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "sidewalk_cobble.png"; path = "Resources/Textures/sidewalk_cobble.png"; sourceTree = "<group>"; };
 		BEF6776288FC0A670BEA9C01 /* skyscraper_glass.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "skyscraper_glass.png"; path = "Resources/Textures/skyscraper_glass.png"; sourceTree = "<group>"; };
 		918866F408BC9D58679C072F /* water_river.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "water_river.png"; path = "Resources/Textures/water_river.png"; sourceTree = "<group>"; };
+		B8D0A7EFE54C438BA50AC0D3 /* player_jacket.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "player_jacket.png"; path = "Resources/Textures/player_jacket.png"; sourceTree = "<group>"; };
+		0B2B6B7F9CAE4A7A813A5105 /* char_denim.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "char_denim.png"; path = "Resources/Textures/char_denim.png"; sourceTree = "<group>"; };
+		DA7846BE11C0471389E6D355 /* char_face.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "char_face.png"; path = "Resources/Textures/char_face.png"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -147,6 +153,9 @@
 				CE15E3095EFF451839F6C498 /* sidewalk_cobble.png */,
 				BEF6776288FC0A670BEA9C01 /* skyscraper_glass.png */,
 				918866F408BC9D58679C072F /* water_river.png */,
+				B8D0A7EFE54C438BA50AC0D3 /* player_jacket.png */,
+				0B2B6B7F9CAE4A7A813A5105 /* char_denim.png */,
+				DA7846BE11C0471389E6D355 /* char_face.png */,
 			);
 			name = Resources;
 			sourceTree = "<group>";
@@ -229,6 +238,9 @@
 				0138F6EC2AFB7BCC686915D6 /* sidewalk_cobble.png in Resources */,
 				0C8FF683FB75A6E9F8D844B0 /* skyscraper_glass.png in Resources */,
 				78C59E70BB6F99C37572190F /* water_river.png in Resources */,
+				C66165F78D714009B685595A /* player_jacket.png in Resources */,
+				9055213C3C20469382994258 /* char_denim.png in Resources */,
+				5E2886297A04441E9932D5A0 /* char_face.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
