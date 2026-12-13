@@ -172,8 +172,37 @@ enum NeonColor: String, CaseIterable, Codable {
     }
 }
 
+enum RimStyle: String, CaseIterable, Codable {
+    case stock
+    case blackMatte
+    case goldSport
+    case chrome
+    case crimson
+
+    var title: String {
+        switch self {
+        case .stock: return "Сток"
+        case .blackMatte: return "Чёрные"
+        case .goldSport: return "Золото"
+        case .chrome: return "Хром"
+        case .crimson: return "Красные"
+        }
+    }
+
+    var uiColor: UIColor? {
+        switch self {
+        case .stock: return nil
+        case .blackMatte: return UIColor(white: 0.12, alpha: 1)
+        case .goldSport: return UIColor(red: 0.94, green: 0.74, blue: 0.22, alpha: 1)
+        case .chrome: return UIColor(white: 0.92, alpha: 1)
+        case .crimson: return UIColor(red: 0.88, green: 0.14, blue: 0.18, alpha: 1)
+        }
+    }
+}
+
 struct VehicleTuning: Codable, Equatable {
     var paint: TuningPaint = .stock
+    var rimStyle: RimStyle = .stock
     var engineLevel: Int = 1 // 1..4
     var hasTurbo: Bool = false
     var hasSpoiler: Bool = false
