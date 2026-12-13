@@ -10,6 +10,7 @@ final class VehicleEntity {
     var speed: Float = 0
     var yaw: Float = 0
     var isAI: Bool = true
+    var turnCooldown: Float = 0
     var lightbarRed: SCNNode?
     var lightbarBlue: SCNNode?
 
@@ -384,6 +385,8 @@ final class MoscowGameController: NSObject, ObservableObject, SCNSceneRendererDe
 
     private var taxiTarget: (Float, Float, Int)?
     private var lastTime: TimeInterval = 0
+    private var cameraYaw: Float = 0
+    private var cameraManualTimer: Float = 0
     private var walkCycle: Float = 0
     private var wantedCooldown: Float = 0
     private var sirenTimer: Float = 0
@@ -430,6 +433,11 @@ final class MoscowGameController: NSObject, ObservableObject, SCNSceneRendererDe
         saveData.soundEnabled.toggle()
         CitySoundManager.shared.isEnabled = saveData.soundEnabled
         persist()
+    }
+
+    func rotateCamera(deltaX: Float) {
+        cameraYaw -= deltaX * 0.008
+        cameraManualTimer = 2.0
     }
 
     func showToast(_ msg: String) {
@@ -586,36 +594,77 @@ final class MoscowGameController: NSObject, ObservableObject, SCNSceneRendererDe
         taxiTarget = nil
         taxiBeaconNode.isHidden = true
         playerNode.isHidden = false
-        playerNode.position = SCNVector3(-180, 0, -60)
+        playerNode.position = SCNVector3(-130, 0, -70)
         playerYaw = 0
+        cameraYaw = 0
+        cameraManualTimer = 0
 
-        let spawns: [(VehicleKind, Float, Float, Float)] = [
-            (.kiaK5, -172, -62, 0),
-            (.bmwM5, -188, -68, Float.pi / 2),
-            (.hyundai, -120, -80, 0),
-            (.changan, 0, -160, Float.pi / 2),
-            (.mercedes, 36, -36, 0),
-            (.toyotaCamry, 120, -160, Float.pi),
-            (.haval, 120, 160, Float.pi),
-            (.chery, -120, 160, 0),
-            (.geely, -240, 0, Float.pi / 2),
-            (.opel, 240, -80, 0),
-            (.police, 0, -80, Float.pi / 2),
-            (.police, -120, 0, 0),
-            (.police, 120, -80, Float.pi)
+        // Parked starter cars right next to the player
+        let parkedSpawns: [(VehicleKind, Float, Float, Float)] = [
+            (.kiaK5, -130, -60, 0),
+            (.bmwM5, -136, -64, Float.pi / 4),
+            (.mercedes, 36, -36, 0)
         ]
-
-        for (kind, x, z, yaw) in spawns {
+        for (kind, x, z, yaw) in parkedSpawns {
             let v = VehicleEntity(kind: kind, position: SCNVector3(x, 0, z), yaw: yaw, tuning: tuning(for: kind))
+            v.isAI = false
             scene.rootNode.addChildNode(v.node)
             vehicles.append(v)
         }
 
+        // Active street traffic on avenues (right-hand lane offset +4.5m)
+        let trafficKinds: [VehicleKind] = [
+            .kiaK5, .hyundai, .toyotaCamry, .bmwM5, .mercedes,
+            .changan, .haval, .chery, .geely, .opel
+        ]
+        let laneOff: Float = 4.5
+        var trafficSpawns: [(VehicleKind, Float, Float, Float)] = []
+
+        // Horizontal roads (roadZs)
+        for (zi, rz) in MoscowMapBuilder.roadZs.enumerated() {
+            let xs: [Float] = [-190, -60, 60, 190]
+            for (xi, x) in xs.enumerated() {
+                let dirRight = ((xi + zi) % 2 == 0)
+                let yaw: Float = dirRight ? Float.pi / 2 : -Float.pi / 2
+                let zPos = rz + (dirRight ? laneOff : -laneOff)
+                let kind = trafficKinds[(xi + zi * 3) % trafficKinds.count]
+                trafficSpawns.append((kind, x, zPos, yaw))
+            }
+        }
+        // Vertical avenues (roadXs)
+        for (xi, rx) in MoscowMapBuilder.roadXs.enumerated() {
+            let zs: [Float] = [-200, -120, -40, 195]
+            for (zi, z) in zs.enumerated() {
+                let dirDown = ((xi + zi) % 2 == 0)
+                let yaw: Float = dirDown ? 0 : Float.pi
+                let xPos = rx + (dirDown ? -laneOff : laneOff)
+                let kind = trafficKinds[(xi * 2 + zi + 4) % trafficKinds.count]
+                trafficSpawns.append((kind, xPos, z, yaw))
+            }
+        }
+        // Police patrols
+        trafficSpawns.append((.police, -120 - laneOff, -120, 0))
+        trafficSpawns.append((.police, 0 + laneOff, -80 + laneOff, Float.pi / 2))
+        trafficSpawns.append((.police, 120 + laneOff, -120, Float.pi))
+        trafficSpawns.append((.police, -120 + laneOff, 160 + laneOff, Float.pi / 2))
+
+        for (kind, x, z, yaw) in trafficSpawns {
+            let v = VehicleEntity(kind: kind, position: SCNVector3(x, 0, z), yaw: yaw, tuning: tuning(for: kind))
+            v.isAI = true
+            scene.rootNode.addChildNode(v.node)
+            vehicles.append(v)
+        }
+
+        // Pedestrians along sidewalks & plazas
         let pedSpots: [(Float, Float)] = [
-            (-168, -50), (-195, -55), (32, -32), (54, -22), (42, -52),
-            (-10, -148), (15, -148), (-108, -148), (108, -148),
+            (-132, -55), (-132, -95), (-108, -68), (-108, -110), (-108, -20),
+            (-12, -68), (-12, -148), (12, -68), (12, -148),
+            (32, -32), (54, -22), (42, -52), (68, -42),
+            (108, -68), (108, -148), (132, -68), (132, -120),
             (155, 175), (195, 175), (170, 210), (-165, 185), (-195, 185),
-            (-108, 12), (108, 12), (-228, -40), (228, -40)
+            (-108, 12), (108, 12), (-228, -40), (228, -40),
+            (-132, 130), (-108, 130), (108, 130), (132, 130),
+            (-60, -148), (60, -148), (-60, 148), (60, 148)
         ]
         let shirtColors: [UIColor] = [.systemRed, .systemTeal, .systemYellow, .systemPurple, .systemOrange, .white]
         for (idx, (px, pz)) in pedSpots.enumerated() {
@@ -780,8 +829,18 @@ final class MoscowGameController: NSObject, ObservableObject, SCNSceneRendererDe
         let len = hypot(Float(j.dx), Float(j.dy))
         if len > 0.08 {
             let speed: Float = isSprinting ? 14.5 : 8.5
-            let dx = Float(j.dx) / len * speed * dt
-            let dz = -Float(j.dy) / len * speed * dt
+            // Move relative to current cameraYaw so UP is always forward into the screen
+            let fwdX = sin(cameraYaw)
+            let fwdZ = cos(cameraYaw)
+            let rightX = -cos(cameraYaw)
+            let rightZ = sin(cameraYaw)
+
+            let rawX = fwdX * Float(j.dy) + rightX * Float(j.dx)
+            let rawZ = fwdZ * Float(j.dy) + rightZ * Float(j.dx)
+            let norm = max(0.001, hypot(rawX, rawZ))
+
+            let dx = (rawX / norm) * speed * min(1.0, len) * dt
+            let dz = (rawZ / norm) * speed * min(1.0, len) * dt
 
             let tryX = playerNode.position.x + dx
             if mapBuilder.canMoveTo(x: tryX, z: playerNode.position.z, radius: 0.6) {
@@ -792,7 +851,7 @@ final class MoscowGameController: NSObject, ObservableObject, SCNSceneRendererDe
                 playerNode.position.z = tryZ
             }
 
-            playerYaw = atan2(dx, dz)
+            playerYaw = atan2(rawX, rawZ)
             playerNode.eulerAngles.y = playerYaw
 
             walkCycle += dt * (isSprinting ? 14 : 9)
@@ -804,7 +863,7 @@ final class MoscowGameController: NSObject, ObservableObject, SCNSceneRendererDe
         }
 
         var best: VehicleEntity?
-        var bestDist: Float = 6.5
+        var bestDist: Float = 7.5
         for v in vehicles {
             let d = hypot(v.node.position.x - playerNode.position.x, v.node.position.z - playerNode.position.z)
             if d < bestDist {
@@ -824,15 +883,15 @@ final class MoscowGameController: NSObject, ObservableObject, SCNSceneRendererDe
         if gasPressed {
             car.speed = min(maxSpd, car.speed + accel * dt)
         } else if brakePressed {
-            car.speed = max(-maxSpd * 0.4, car.speed - accel * 1.4 * dt)
+            car.speed = max(-maxSpd * 0.45, car.speed - accel * 1.5 * dt)
         } else {
             car.speed *= max(0, 1.0 - dt * 2.2)
             if abs(car.speed) < 0.3 { car.speed = 0 }
         }
 
-        if abs(car.speed) > 0.6 {
+        if abs(car.speed) > 0.25 {
             let turnSign: Float = (car.speed >= 0) ? 1.0 : -1.0
-            let turnRate: Float = 2.3 * min(1.0, abs(car.speed) / 14.0)
+            let turnRate: Float = 2.4 * min(1.0, max(0.35, abs(car.speed) / 9.0))
             if steerLeftPressed { car.yaw += turnRate * dt * turnSign }
             if steerRightPressed { car.yaw -= turnRate * dt * turnSign }
         }
@@ -864,6 +923,13 @@ final class MoscowGameController: NSObject, ObservableObject, SCNSceneRendererDe
 
         playerNode.position = car.node.position
         playerYaw = car.yaw
+
+        if cameraManualTimer <= 0 {
+            var diff = car.yaw - cameraYaw
+            while diff > .pi { diff -= .pi * 2 }
+            while diff < -.pi { diff += .pi * 2 }
+            cameraYaw += diff * min(1.0, dt * 4.5)
+        }
     }
 
     private func updatePedestrians(dt: Float) {
@@ -917,6 +983,7 @@ final class MoscowGameController: NSObject, ObservableObject, SCNSceneRendererDe
             }
 
             guard v.isAI else { continue }
+            if v.turnCooldown > 0 { v.turnCooldown -= dt }
 
             if v.kind == .police && wantedLevel > 0 {
                 let dx = playerNode.position.x - v.node.position.x
@@ -932,15 +999,57 @@ final class MoscowGameController: NSObject, ObservableObject, SCNSceneRendererDe
                     v.node.position.z = nz
                 }
             } else {
-                let spd: Float = 12.0
-                let nx = v.node.position.x + sin(v.yaw) * spd * dt
-                let nz = v.node.position.z + cos(v.yaw) * spd * dt
-                if mapBuilder.canMoveTo(x: nx, z: nz, radius: 1.9) {
-                    v.node.position.x = nx
-                    v.node.position.z = nz
-                } else {
-                    v.yaw += Float.pi / 2
-                    v.node.eulerAngles.y = v.yaw
+                // Check forward clearance from other vehicles so traffic yields instead of overlapping
+                let fwdX = sin(v.yaw)
+                let fwdZ = cos(v.yaw)
+                var blockedAhead = false
+                for other in vehicles where other.id != v.id {
+                    let ox = other.node.position.x - v.node.position.x
+                    let oz = other.node.position.z - v.node.position.z
+                    let dist = hypot(ox, oz)
+                    if dist < 9.5 && dist > 0.1 {
+                        let dot = (ox * fwdX + oz * fwdZ) / dist
+                        if dot > 0.72 {
+                            blockedAhead = true
+                            break
+                        }
+                    }
+                }
+
+                let spd: Float = blockedAhead ? 0.0 : 15.0
+                if spd > 0 {
+                    let nx = v.node.position.x + fwdX * spd * dt
+                    let nz = v.node.position.z + fwdZ * spd * dt
+
+                    if abs(nx) > 275 || abs(nz) > 275 {
+                        v.yaw += Float.pi
+                        v.node.eulerAngles.y = v.yaw
+                        v.turnCooldown = 2.0
+                    } else if mapBuilder.canMoveTo(x: nx, z: nz, radius: 1.8) {
+                        v.node.position.x = nx
+                        v.node.position.z = nz
+                    } else {
+                        v.yaw += Float.pi / 2
+                        v.node.eulerAngles.y = v.yaw
+                        v.turnCooldown = 1.5
+                    }
+
+                    // Intersection turning logic
+                    if v.turnCooldown <= 0 {
+                        let nearX = MoscowMapBuilder.roadXs.first { abs(v.node.position.x - $0) < 5.5 }
+                        let nearZ = MoscowMapBuilder.roadZs.first { abs(v.node.position.z - $0) < 5.5 }
+                        if nearX != nil && nearZ != nil {
+                            let roll = Int.random(in: 0..<10)
+                            if roll < 2 {
+                                v.yaw += Float.pi / 2
+                                v.node.eulerAngles.y = v.yaw
+                            } else if roll < 4 {
+                                v.yaw -= Float.pi / 2
+                                v.node.eulerAngles.y = v.yaw
+                            }
+                            v.turnCooldown = 3.0
+                        }
+                    }
                 }
             }
 
@@ -1028,14 +1137,15 @@ final class MoscowGameController: NSObject, ObservableObject, SCNSceneRendererDe
     }
 
     private func updateCamera(dt: Float) {
+        if cameraManualTimer > 0 { cameraManualTimer -= dt }
         let targetPos = isDriving ? (currentVehicle?.node.position ?? playerNode.position) : playerNode.position
         let dist: Float = isDriving ? (14.5 + abs(currentVehicle?.speed ?? 0) * 0.14) : 10.5
         let height: Float = isDriving ? 6.8 : 5.2
 
         let desiredCam = SCNVector3(
-            targetPos.x - sin(playerYaw) * dist,
+            targetPos.x - sin(cameraYaw) * dist,
             targetPos.y + height,
-            targetPos.z - cos(playerYaw) * dist
+            targetPos.z - cos(cameraYaw) * dist
         )
 
         let lerp = min(1.0, dt * 6.5)
