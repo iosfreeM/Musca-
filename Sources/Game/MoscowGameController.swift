@@ -1,1 +1,936 @@
+import Foundation
+import SceneKit
+import SwiftUI
+import Combine
 
+final class VehicleEntity {
+    let id = UUID()
+    let kind: VehicleKind
+    let node: SCNNode
+    var speed: Float = 0
+    var yaw: Float = 0
+    var isAI: Bool = true
+    var lightbarRed: SCNNode?
+    var lightbarBlue: SCNNode?
+
+    private var bodyMaterial = SCNMaterial()
+    private var cabinMaterial = SCNMaterial()
+    private var spoilerNode: SCNNode?
+    private var neonNode: SCNNode?
+
+    init(kind: VehicleKind, position: SCNVector3, yaw: Float, tuning: VehicleTuning = VehicleTuning()) {
+        self.kind = kind
+        self.yaw = yaw
+        self.node = SCNNode()
+        self.node.position = position
+        self.node.eulerAngles.y = yaw
+        buildMesh()
+        applyTuning(tuning)
+    }
+
+    private func buildMesh() {
+        let isSUV = kind.bodyStyle == .suv
+        let isSport = kind.bodyStyle == .sport
+
+        let bodyH: CGFloat = isSUV ? 0.92 : (isSport ? 0.68 : 0.76)
+        let body = SCNBox(width: 2.35, height: bodyH, length: 4.85, chamferRadius: 0.24)
+        bodyMaterial.diffuse.contents = kind.bodyColor
+        bodyMaterial.specular.contents = UIColor.white
+        bodyMaterial.shininess = 0.85
+        body.materials = [bodyMaterial]
+        let bodyNode = SCNNode(geometry: body)
+        bodyNode.position = SCNVector3(0, Float(bodyH) * 0.5 + 0.35, 0)
+        node.addChildNode(bodyNode)
+
+        let cabinH: CGFloat = isSUV ? 0.85 : (isSport ? 0.54 : 0.62)
+        let cabinLen: CGFloat = isSUV ? 3.0 : 2.45
+        let cabin = SCNBox(width: 1.98, height: cabinH, length: cabinLen, chamferRadius: 0.2)
+        cabinMaterial.diffuse.contents = UIColor(red: 0.14, green: 0.18, blue: 0.26, alpha: 0.88)
+        cabinMaterial.specular.contents = UIColor.cyan
+        cabin.materials = [cabinMaterial]
+        let cabinNode = SCNNode(geometry: cabin)
+        cabinNode.position = SCNVector3(0, Float(bodyH) + 0.35 + Float(cabinH) * 0.45, -0.2)
+        node.addChildNode(cabinNode)
+
+        let wheelMat = SCNMaterial()
+        wheelMat.diffuse.contents = UIColor(white: 0.08, alpha: 1)
+        let wheelOffsets: [(Float, Float)] = [(-1.18, 1.48), (1.18, 1.48), (-1.18, -1.48), (1.18, -1.48)]
+        for (wx, wz) in wheelOffsets {
+            let wheel = SCNCylinder(radius: isSUV ? 0.46 : 0.40, height: 0.32)
+            wheel.materials = [wheelMat]
+            let wNode = SCNNode(geometry: wheel)
+            wNode.eulerAngles.z = .pi / 2
+            wNode.position = SCNVector3(wx, isSUV ? 0.46 : 0.40, wz)
+            node.addChildNode(wNode)
+        }
+
+        // LED Headlights
+        let headMat = SCNMaterial()
+        headMat.emission.contents = UIColor(red: 0.92, green: 0.98, blue: 1.0, alpha: 1)
+        for hx in [-0.78, 0.78] as [Float] {
+            let hl = SCNBox(width: 0.48, height: 0.18, length: 0.1, chamferRadius: 0.04)
+            hl.materials = [headMat]
+            let hNode = SCNNode(geometry: hl)
+            hNode.position = SCNVector3(hx, 0.78, 2.45)
+            node.addChildNode(hNode)
+        }
+
+        // LED Taillights
+        let tailMat = SCNMaterial()
+        tailMat.emission.contents = UIColor.red
+        for tx in [-0.75, 0.75] as [Float] {
+            let tl = SCNBox(width: 0.50, height: 0.16, length: 0.1, chamferRadius: 0.04)
+            tl.materials = [tailMat]
+            let tNode = SCNNode(geometry: tl)
+            tNode.position = SCNVector3(tx, 0.78, -2.45)
+            node.addChildNode(tNode)
+        }
+
+        // 3D Spoiler (hidden until tuned)
+        let sp = SCNNode()
+        let wingMat = SCNMaterial()
+        wingMat.diffuse.contents = UIColor(white: 0.1, alpha: 1)
+        let wing = SCNBox(width: 2.25, height: 0.10, length: 0.45, chamferRadius: 0.03)
+        wing.materials = [wingMat]
+        let wingNode = SCNNode(geometry: wing)
+        wingNode.position = SCNVector3(0, 0.38, 0)
+        sp.addChildNode(wingNode)
+        for sx in [-0.75, 0.75] as [Float] {
+            let strut = SCNBox(width: 0.10, height: 0.38, length: 0.25, chamferRadius: 0)
+            strut.materials = [wingMat]
+            let stNode = SCNNode(geometry: strut)
+            stNode.position = SCNVector3(sx, 0.19, 0)
+            sp.addChildNode(stNode)
+        }
+        sp.position = SCNVector3(0, Float(bodyH) + 0.35, -2.1)
+        sp.isHidden = true
+        node.addChildNode(sp)
+        self.spoilerNode = sp
+
+        // 3D Neon Underglow (hidden until tuned)
+        let neon = SCNBox(width: 2.55, height: 0.05, length: 4.95, chamferRadius: 0.1)
+        let nMat = SCNMaterial()
+        nMat.diffuse.contents = UIColor.clear
+        nMat.emission.contents = UIColor.cyan
+        neon.materials = [nMat]
+        let nNode = SCNNode(geometry: neon)
+        nNode.position = SCNVector3(0, 0.08, 0)
+        nNode.isHidden = true
+        node.addChildNode(nNode)
+        self.neonNode = nNode
+
+        if kind == .police {
+            let stripe = SCNBox(width: 2.38, height: 0.35, length: 2.1, chamferRadius: 0)
+            let sMat = SCNMaterial()
+            sMat.diffuse.contents = UIColor(red: 0.08, green: 0.28, blue: 0.78, alpha: 1)
+            stripe.materials = [sMat]
+            let sNode = SCNNode(geometry: stripe)
+            sNode.position = SCNVector3(0, 0.75, 0)
+            node.addChildNode(sNode)
+
+            let redBox = SCNBox(width: 0.6, height: 0.18, length: 0.32, chamferRadius: 0.04)
+            let rMat = SCNMaterial()
+            rMat.emission.contents = UIColor.red
+            redBox.materials = [rMat]
+            let rNode = SCNNode(geometry: redBox)
+            rNode.position = SCNVector3(-0.35, 1.78, 0)
+            node.addChildNode(rNode)
+            self.lightbarRed = rNode
+
+            let blueBox = SCNBox(width: 0.6, height: 0.18, length: 0.32, chamferRadius: 0.04)
+            let blMat = SCNMaterial()
+            blMat.emission.contents = UIColor.blue
+            blueBox.materials = [blMat]
+            let blNode = SCNNode(geometry: blueBox)
+            blNode.position = SCNVector3(0.35, 1.78, 0)
+            node.addChildNode(blNode)
+            self.lightbarBlue = blNode
+        }
+    }
+
+    func applyTuning(_ tuning: VehicleTuning) {
+        bodyMaterial.diffuse.contents = tuning.paint.uiColor ?? kind.bodyColor
+        cabinMaterial.diffuse.contents = (tuning.tintLevel > 0)
+            ? UIColor(red: 0.02, green: 0.02, blue: 0.04, alpha: 0.99)
+            : UIColor(red: 0.14, green: 0.18, blue: 0.26, alpha: 0.88)
+        spoilerNode?.isHidden = !tuning.hasSpoiler
+
+        if let nCol = tuning.neon.uiColor {
+            neonNode?.isHidden = false
+            neonNode?.geometry?.firstMaterial?.emission.contents = nCol
+        } else {
+            neonNode?.isHidden = true
+        }
+    }
+}
+
+final class PedestrianEntity {
+    let node = SCNNode()
+    let leftLeg = SCNNode()
+    let rightLeg = SCNNode()
+    var yaw: Float
+    var walkPhase: Float = Float.random(in: 0...6)
+    var respawnTimer: Float = 0
+    var isKnocked: Bool = false
+
+    init(position: SCNVector3, yaw: Float, shirtColor: UIColor) {
+        self.yaw = yaw
+        node.position = position
+        node.eulerAngles.y = yaw
+
+        let torso = SCNBox(width: 0.56, height: 0.78, length: 0.32, chamferRadius: 0.06)
+        let tMat = SCNMaterial()
+        tMat.diffuse.contents = shirtColor
+        torso.materials = [tMat]
+        let tNode = SCNNode(geometry: torso)
+        tNode.position = SCNVector3(0, 1.18, 0)
+        node.addChildNode(tNode)
+
+        let head = SCNSphere(radius: 0.21)
+        let hMat = SCNMaterial()
+        hMat.diffuse.contents = UIColor(red: 0.92, green: 0.78, blue: 0.66, alpha: 1)
+        head.materials = [hMat]
+        let hNode = SCNNode(geometry: head)
+        hNode.position = SCNVector3(0, 1.80, 0)
+        node.addChildNode(hNode)
+
+        let legGeo = SCNBox(width: 0.20, height: 0.76, length: 0.22, chamferRadius: 0.04)
+        let lMat = SCNMaterial()
+        lMat.diffuse.contents = UIColor(red: 0.14, green: 0.16, blue: 0.22, alpha: 1)
+        legGeo.materials = [lMat]
+
+        leftLeg.geometry = legGeo
+        leftLeg.position = SCNVector3(-0.15, 0.38, 0)
+        node.addChildNode(leftLeg)
+
+        rightLeg.geometry = legGeo
+        rightLeg.position = SCNVector3(0.15, 0.38, 0)
+        node.addChildNode(rightLeg)
+    }
+}
+
+final class MoscowGameController: NSObject, ObservableObject, SCNSceneRendererDelegate {
+    private static let saveKey = "moscow_city_3d_save_v3"
+
+    let scene = SCNScene()
+    let mapBuilder = MoscowMapBuilder()
+
+    @Published var saveData: CitySaveData
+    @Published var isInMainMenu: Bool = true
+    @Published var isPaused: Bool = false
+    @Published var showMissions: Bool = false
+    @Published var showFullMap: Bool = false
+    @Published var showTuning: Bool = false
+
+    @Published var currentDistrict: MoscowDistrict = .moscowCity
+    @Published var isDriving: Bool = false
+    @Published var canEnterVehicle: Bool = false
+    @Published var nearbyVehicleName: String = ""
+    @Published var currentVehicleName: String = ""
+    @Published var currentVehicleKind: VehicleKind?
+    @Published var speedKmh: Int = 0
+    @Published var wantedLevel: Int = 0
+    @Published var toastMessage: String?
+
+    @Published var isTaxiJobActive: Bool = false
+    @Published var taxiJobTitle: String = ""
+
+    @Published var playerPos2D: CGPoint = CGPoint(x: -180, y: -60)
+    @Published var playerYaw: Float = 0
+    @Published var policePositions2D: [CGPoint] = []
+    @Published var activeCheckpoint2D: CGPoint?
+
+    var moveJoystick: CGVector = .zero
+    var gasPressed: Bool = false
+    var brakePressed: Bool = false
+    var steerLeftPressed: Bool = false
+    var steerRightPressed: Bool = false
+    var isSprinting: Bool = false
+
+    private let cameraNode = SCNNode()
+    private let playerNode = SCNNode()
+    private var leftLeg = SCNNode()
+    private var rightLeg = SCNNode()
+    private let beaconNode = SCNNode()
+    private let taxiBeaconNode = SCNNode()
+
+    private var vehicles: [VehicleEntity] = []
+    private var pedestrians: [PedestrianEntity] = []
+    private weak var currentVehicle: VehicleEntity?
+    private weak var nearestVehicle: VehicleEntity?
+
+    private var taxiTarget: (Float, Float, Int)?
+    private var lastTime: TimeInterval = 0
+    private var walkCycle: Float = 0
+    private var wantedCooldown: Float = 0
+    private var sirenTimer: Float = 0
+    private var toastWork: DispatchWorkItem?
+
+    var hasSave: Bool {
+        UserDefaults.standard.data(forKey: Self.saveKey) != nil
+    }
+
+    override init() {
+        if let raw = UserDefaults.standard.data(forKey: Self.saveKey),
+           let decoded = try? JSONDecoder().decode(CitySaveData.self, from: raw) {
+            self.saveData = decoded
+        } else {
+            self.saveData = CitySaveData.fresh()
+        }
+        super.init()
+        CitySoundManager.shared.isEnabled = saveData.soundEnabled
+        setupScene()
+    }
+
+    func persist() {
+        if let data = try? JSONEncoder().encode(saveData) {
+            UserDefaults.standard.set(data, forKey: Self.saveKey)
+        }
+    }
+
+    func startNewGame() {
+        saveData = CitySaveData.fresh()
+        persist()
+        resetWorldEntities()
+        isInMainMenu = false
+        isPaused = false
+        showToast("Добро пожаловать в Москву! Рядом Kia K5 и BMW M5.")
+    }
+
+    func continueGame() {
+        resetWorldEntities()
+        isInMainMenu = false
+        isPaused = false
+    }
+
+    func toggleSound() {
+        saveData.soundEnabled.toggle()
+        CitySoundManager.shared.isEnabled = saveData.soundEnabled
+        persist()
+    }
+
+    func showToast(_ msg: String) {
+        toastWork?.cancel()
+        DispatchQueue.main.async {
+            self.toastMessage = msg
+        }
+        let item = DispatchWorkItem { [weak self] in
+            self?.toastMessage = nil
+        }
+        toastWork = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.0, execute: item)
+    }
+
+    // MARK: - Tuning API
+    func tuning(for kind: VehicleKind) -> VehicleTuning {
+        saveData.tunings[kind.rawValue] ?? VehicleTuning()
+    }
+
+    func applyTuningUpdate(for kind: VehicleKind, cost: Int, update: (inout VehicleTuning) -> Void) {
+        guard saveData.money >= cost else {
+            showToast("Недостаточно рублей! Заработайте в такси или миссиях.")
+            return
+        }
+        var t = tuning(for: kind)
+        update(&t)
+        saveData.money -= cost
+        saveData.tunings[kind.rawValue] = t
+        persist()
+
+        for v in vehicles where v.kind == kind {
+            v.applyTuning(t)
+        }
+        CitySoundManager.shared.play(.cash)
+        CitySoundManager.shared.haptic(.medium)
+    }
+
+    // MARK: - Scene Setup
+    private func setupScene() {
+        scene.background.contents = UIColor(red: 0.14, green: 0.12, blue: 0.24, alpha: 1)
+        scene.fogColor = UIColor(red: 0.16, green: 0.14, blue: 0.26, alpha: 1)
+        scene.fogStartDistance = 170
+        scene.fogEndDistance = 420
+
+        let sun = SCNNode()
+        sun.light = SCNLight()
+        sun.light?.type = .directional
+        sun.light?.color = UIColor(red: 1.0, green: 0.88, blue: 0.72, alpha: 1)
+        sun.light?.intensity = 1100
+        sun.light?.castsShadow = false
+        sun.eulerAngles = SCNVector3(-Float.pi / 3.2, Float.pi / 4, 0)
+        scene.rootNode.addChildNode(sun)
+
+        let amb = SCNNode()
+        amb.light = SCNLight()
+        amb.light?.type = .ambient
+        amb.light?.color = UIColor(red: 0.45, green: 0.50, blue: 0.68, alpha: 1)
+        amb.light?.intensity = 550
+        scene.rootNode.addChildNode(amb)
+
+        mapBuilder.buildCity(into: scene.rootNode)
+        buildPlayer()
+        buildBeacons()
+        setupCamera()
+        resetWorldEntities()
+    }
+
+    private func setupCamera() {
+        cameraNode.camera = SCNCamera()
+        cameraNode.camera?.zNear = 0.5
+        cameraNode.camera?.zFar = 550
+        cameraNode.camera?.fieldOfView = 62
+        scene.rootNode.addChildNode(cameraNode)
+    }
+
+    private func buildPlayer() {
+        playerNode.position = SCNVector3(-180, 0, -60)
+
+        let jacketMat = SCNMaterial()
+        jacketMat.diffuse.contents = UIColor(red: 0.14, green: 0.16, blue: 0.22, alpha: 1)
+        let torso = SCNBox(width: 0.65, height: 0.85, length: 0.36, chamferRadius: 0.08)
+        torso.materials = [jacketMat]
+        let tNode = SCNNode(geometry: torso)
+        tNode.position = SCNVector3(0, 1.25, 0)
+        playerNode.addChildNode(tNode)
+
+        let head = SCNSphere(radius: 0.24)
+        let skinMat = SCNMaterial()
+        skinMat.diffuse.contents = UIColor(red: 0.92, green: 0.78, blue: 0.66, alpha: 1)
+        head.materials = [skinMat]
+        let hNode = SCNNode(geometry: head)
+        hNode.position = SCNVector3(0, 1.92, 0)
+        playerNode.addChildNode(hNode)
+
+        let pantsMat = SCNMaterial()
+        pantsMat.diffuse.contents = UIColor(red: 0.12, green: 0.22, blue: 0.45, alpha: 1)
+        let legGeo = SCNBox(width: 0.24, height: 0.82, length: 0.26, chamferRadius: 0.05)
+        legGeo.materials = [pantsMat]
+
+        leftLeg = SCNNode(geometry: legGeo)
+        leftLeg.position = SCNVector3(-0.18, 0.42, 0)
+        playerNode.addChildNode(leftLeg)
+
+        rightLeg = SCNNode(geometry: legGeo)
+        rightLeg.position = SCNVector3(0.18, 0.42, 0)
+        playerNode.addChildNode(rightLeg)
+
+        scene.rootNode.addChildNode(playerNode)
+    }
+
+    private func buildBeacons() {
+        let beam = SCNCylinder(radius: 2.2, height: 85)
+        let bMat = SCNMaterial()
+        bMat.diffuse.contents = UIColor.cyan.withAlphaComponent(0.28)
+        bMat.emission.contents = UIColor.cyan.withAlphaComponent(0.55)
+        beam.materials = [bMat]
+        let beamNode = SCNNode(geometry: beam)
+        beamNode.position = SCNVector3(0, 42.5, 0)
+        beaconNode.addChildNode(beamNode)
+        scene.rootNode.addChildNode(beaconNode)
+
+        let tBeam = SCNCylinder(radius: 2.0, height: 75)
+        let tMat = SCNMaterial()
+        tMat.diffuse.contents = UIColor.systemYellow.withAlphaComponent(0.32)
+        tMat.emission.contents = UIColor.systemYellow.withAlphaComponent(0.65)
+        tBeam.materials = [tMat]
+        let tBeamNode = SCNNode(geometry: tBeam)
+        tBeamNode.position = SCNVector3(0, 37.5, 0)
+        taxiBeaconNode.addChildNode(tBeamNode)
+        taxiBeaconNode.isHidden = true
+        scene.rootNode.addChildNode(taxiBeaconNode)
+
+        updateBeaconPosition()
+    }
+
+    private func resetWorldEntities() {
+        vehicles.forEach { $0.node.removeFromParentNode() }
+        vehicles.removeAll()
+        pedestrians.forEach { $0.node.removeFromParentNode() }
+        pedestrians.removeAll()
+
+        currentVehicle = nil
+        currentVehicleKind = nil
+        isDriving = false
+        wantedLevel = 0
+        isTaxiJobActive = false
+        taxiTarget = nil
+        taxiBeaconNode.isHidden = true
+        playerNode.isHidden = false
+        playerNode.position = SCNVector3(-180, 0, -60)
+        playerYaw = 0
+
+        let spawns: [(VehicleKind, Float, Float, Float)] = [
+            (.kiaK5, -172, -62, 0),
+            (.bmwM5, -188, -68, Float.pi / 2),
+            (.hyundai, -120, -80, 0),
+            (.changan, 0, -160, Float.pi / 2),
+            (.mercedes, 36, -36, 0),
+            (.toyotaCamry, 120, -160, Float.pi),
+            (.haval, 120, 160, Float.pi),
+            (.chery, -120, 160, 0),
+            (.geely, -240, 0, Float.pi / 2),
+            (.opel, 240, -80, 0),
+            (.police, 0, -80, Float.pi / 2),
+            (.police, -120, 0, 0),
+            (.police, 120, -80, Float.pi)
+        ]
+
+        for (kind, x, z, yaw) in spawns {
+            let v = VehicleEntity(kind: kind, position: SCNVector3(x, 0, z), yaw: yaw, tuning: tuning(for: kind))
+            scene.rootNode.addChildNode(v.node)
+            vehicles.append(v)
+        }
+
+        let pedSpots: [(Float, Float)] = [
+            (-168, -50), (-195, -55), (32, -32), (54, -22), (42, -52),
+            (-10, -148), (15, -148), (-108, -148), (108, -148),
+            (155, 175), (195, 175), (170, 210), (-165, 185), (-195, 185),
+            (-108, 12), (108, 12), (-228, -40), (228, -40)
+        ]
+        let shirtColors: [UIColor] = [.systemRed, .systemTeal, .systemYellow, .systemPurple, .systemOrange, .white]
+        for (idx, (px, pz)) in pedSpots.enumerated() {
+            let ped = PedestrianEntity(
+                position: SCNVector3(px, 0, pz),
+                yaw: Float(idx) * 0.9,
+                shirtColor: shirtColors[idx % shirtColors.count]
+            )
+            scene.rootNode.addChildNode(ped.node)
+            pedestrians.append(ped)
+        }
+
+        updateBeaconPosition()
+    }
+
+    // MARK: - Actions
+    func toggleEnterExitVehicle() {
+        if isDriving, let car = currentVehicle {
+            isDriving = false
+            car.speed = 0
+            car.isAI = false
+            let exitOffset = SCNVector3(
+                car.node.position.x - cos(car.yaw) * 2.8,
+                0,
+                car.node.position.z + sin(car.yaw) * 2.8
+            )
+            playerNode.position = mapBuilder.canMoveTo(x: exitOffset.x, z: exitOffset.z, radius: 0.6)
+                ? exitOffset : car.node.position
+            playerNode.isHidden = false
+            currentVehicle = nil
+            currentVehicleKind = nil
+            currentVehicleName = ""
+            speedKmh = 0
+            CitySoundManager.shared.play(.door)
+            CitySoundManager.shared.haptic(.light)
+        } else if let target = nearestVehicle {
+            currentVehicle = target
+            target.isAI = false
+            isDriving = true
+            currentVehicleKind = target.kind
+            currentVehicleName = target.kind.displayName
+            playerNode.isHidden = true
+            CitySoundManager.shared.play(.door)
+            CitySoundManager.shared.haptic(.medium)
+            if target.kind == .police {
+                raiseWantedLevel()
+            }
+            showToast("Вы за рулём: \(target.kind.displayName)")
+        }
+    }
+
+    func toggleTaxiJob() {
+        if isTaxiJobActive {
+            isTaxiJobActive = false
+            taxiJobTitle = ""
+            taxiTarget = nil
+            taxiBeaconNode.isHidden = true
+            showToast("Смена такси завершена")
+            return
+        }
+
+        let destinations: [(String, Float, Float, Int)] = [
+            ("Кремль → Москва-Сити", -185, -50, 2400),
+            ("Сити → Парк Горького", 150, 170, 3200),
+            ("Тверская → МГУ", -165, 195, 3500),
+            ("МГУ → Красная площадь", 42, -30, 2800)
+        ]
+        let pick = destinations.randomElement()!
+        taxiTarget = (pick.1, pick.2, pick.3)
+        taxiJobTitle = pick.0
+        isTaxiJobActive = true
+        taxiBeaconNode.position = SCNVector3(pick.1, 0, pick.2)
+        taxiBeaconNode.isHidden = false
+        CitySoundManager.shared.play(.cash)
+        showToast("Заказ такси: \(pick.0) (+\(pick.3) ₽)")
+    }
+
+    func performAttackOrHonk() {
+        if isDriving {
+            CitySoundManager.shared.play(.siren)
+            CitySoundManager.shared.haptic(.light)
+        } else {
+            CitySoundManager.shared.play(.punch)
+            CitySoundManager.shared.haptic(.medium)
+            if let v = nearestVehicle, v.kind == .police {
+                raiseWantedLevel()
+            }
+            for ped in pedestrians where !ped.isKnocked {
+                let d = hypot(ped.node.position.x - playerNode.position.x, ped.node.position.z - playerNode.position.z)
+                if d < 2.8 {
+                    ped.isKnocked = true
+                    ped.respawnTimer = 15.0
+                    ped.node.isHidden = true
+                    raiseWantedLevel()
+                    break
+                }
+            }
+        }
+    }
+
+    func selectMission(_ mission: MissionID) {
+        saveData.activeMissionID = mission.rawValue
+        saveData.activeCheckpointIndex = 0
+        persist()
+        updateBeaconPosition()
+        showMissions = false
+        showToast("Миссия выбрана: «\(mission.title)»")
+    }
+
+    private func raiseWantedLevel() {
+        if wantedLevel < 5 {
+            wantedLevel += 1
+            wantedCooldown = 14.0
+            CitySoundManager.shared.play(.siren)
+            showToast("Розыск ДПС: \(wantedLevel) ★")
+        } else {
+            wantedCooldown = 14.0
+        }
+    }
+
+    private func updateBeaconPosition() {
+        guard let mid = saveData.activeMissionID, let mission = MissionID(rawValue: mid) else {
+            beaconNode.isHidden = true
+            DispatchQueue.main.async { self.activeCheckpoint2D = nil }
+            return
+        }
+        let cps = mission.checkpoints
+        let idx = min(saveData.activeCheckpointIndex, cps.count - 1)
+        let pt = cps[idx]
+        beaconNode.isHidden = false
+        beaconNode.position = SCNVector3(pt.0, 0, pt.1)
+        DispatchQueue.main.async {
+            self.activeCheckpoint2D = CGPoint(x: CGFloat(pt.0), y: CGFloat(pt.1))
+        }
+    }
+
+    // MARK: - Frame Update
+    func renderer(_ renderer: SCNSceneRenderer, updateAtTime time: TimeInterval) {
+        if lastTime == 0 { lastTime = time }
+        let dt = Float(min(0.05, time - lastTime))
+        lastTime = time
+
+        guard !isInMainMenu, !isPaused, !showTuning else { return }
+
+        if isDriving, let car = currentVehicle {
+            updateDriving(car: car, dt: dt)
+        } else {
+            updateOnFoot(dt: dt)
+        }
+
+        updatePedestrians(dt: dt)
+        updateVehiclesAI(dt: dt, time: time)
+        updateWantedSystem(dt: dt)
+        checkMissionCheckpoint()
+        checkTaxiCheckpoint()
+        updateCamera(dt: dt)
+        syncHUDState()
+    }
+
+    private func updateOnFoot(dt: Float) {
+        let j = moveJoystick
+        let len = hypot(Float(j.dx), Float(j.dy))
+        if len > 0.08 {
+            let speed: Float = isSprinting ? 14.5 : 8.5
+            let dx = Float(j.dx) / len * speed * dt
+            let dz = -Float(j.dy) / len * speed * dt
+
+            let tryX = playerNode.position.x + dx
+            if mapBuilder.canMoveTo(x: tryX, z: playerNode.position.z, radius: 0.6) {
+                playerNode.position.x = tryX
+            }
+            let tryZ = playerNode.position.z + dz
+            if mapBuilder.canMoveTo(x: playerNode.position.x, z: tryZ, radius: 0.6) {
+                playerNode.position.z = tryZ
+            }
+
+            playerYaw = atan2(dx, dz)
+            playerNode.eulerAngles.y = playerYaw
+
+            walkCycle += dt * (isSprinting ? 14 : 9)
+            leftLeg.eulerAngles.x = sin(walkCycle) * 0.55
+            rightLeg.eulerAngles.x = -sin(walkCycle) * 0.55
+        } else {
+            leftLeg.eulerAngles.x = 0
+            rightLeg.eulerAngles.x = 0
+        }
+
+        var best: VehicleEntity?
+        var bestDist: Float = 6.5
+        for v in vehicles {
+            let d = hypot(v.node.position.x - playerNode.position.x, v.node.position.z - playerNode.position.z)
+            if d < bestDist {
+                bestDist = d
+                best = v
+            }
+        }
+        nearestVehicle = best
+    }
+
+    private func updateDriving(car: VehicleEntity, dt: Float) {
+        let t = tuning(for: car.kind)
+        let engMult: Float = 1.0 + Float(t.engineLevel - 1) * 0.15 + (t.hasTurbo ? 0.20 : 0.0)
+        let maxSpd = car.kind.maxSpeed * engMult
+        let accel = car.kind.acceleration * engMult
+
+        if gasPressed {
+            car.speed = min(maxSpd, car.speed + accel * dt)
+        } else if brakePressed {
+            car.speed = max(-maxSpd * 0.4, car.speed - accel * 1.4 * dt)
+        } else {
+            car.speed *= max(0, 1.0 - dt * 2.2)
+            if abs(car.speed) < 0.3 { car.speed = 0 }
+        }
+
+        if abs(car.speed) > 0.6 {
+            let turnSign: Float = (car.speed >= 0) ? 1.0 : -1.0
+            let turnRate: Float = 2.3 * min(1.0, abs(car.speed) / 14.0)
+            if steerLeftPressed { car.yaw += turnRate * dt * turnSign }
+            if steerRightPressed { car.yaw -= turnRate * dt * turnSign }
+        }
+
+        car.node.eulerAngles.y = car.yaw
+        let dx = sin(car.yaw) * car.speed * dt
+        let dz = cos(car.yaw) * car.speed * dt
+
+        let nextX = car.node.position.x + dx
+        let nextZ = car.node.position.z + dz
+
+        var crashed = false
+        if mapBuilder.canMoveTo(x: nextX, z: car.node.position.z, radius: 1.9) {
+            car.node.position.x = nextX
+        } else {
+            crashed = true
+        }
+        if mapBuilder.canMoveTo(x: car.node.position.x, z: nextZ, radius: 1.9) {
+            car.node.position.z = nextZ
+        } else {
+            crashed = true
+        }
+
+        if crashed && abs(car.speed) > 12 {
+            car.speed *= -0.3
+            CitySoundManager.shared.play(.crash)
+            CitySoundManager.shared.haptic(.heavy)
+        }
+
+        playerNode.position = car.node.position
+        playerYaw = car.yaw
+    }
+
+    private func updatePedestrians(dt: Float) {
+        for ped in pedestrians {
+            if ped.isKnocked {
+                ped.respawnTimer -= dt
+                if ped.respawnTimer <= 0 {
+                    ped.isKnocked = false
+                    ped.node.isHidden = false
+                }
+                continue
+            }
+
+            let spd: Float = 2.4
+            let nx = ped.node.position.x + sin(ped.yaw) * spd * dt
+            let nz = ped.node.position.z + cos(ped.yaw) * spd * dt
+            if mapBuilder.canMoveTo(x: nx, z: nz, radius: 0.6) {
+                ped.node.position.x = nx
+                ped.node.position.z = nz
+            } else {
+                ped.yaw += Float.pi * 0.75
+                ped.node.eulerAngles.y = ped.yaw
+            }
+
+            ped.walkPhase += dt * 6.0
+            ped.leftLeg.eulerAngles.x = sin(ped.walkPhase) * 0.4
+            ped.rightLeg.eulerAngles.x = -sin(ped.walkPhase) * 0.4
+
+            if isDriving, let car = currentVehicle, abs(car.speed) > 6 {
+                let d = hypot(ped.node.position.x - car.node.position.x, ped.node.position.z - car.node.position.z)
+                if d < 2.5 {
+                    ped.isKnocked = true
+                    ped.respawnTimer = 18.0
+                    ped.node.isHidden = true
+                    CitySoundManager.shared.play(.crash)
+                    raiseWantedLevel()
+                }
+            }
+        }
+    }
+
+    private func updateVehiclesAI(dt: Float, time: TimeInterval) {
+        var policeCoords: [CGPoint] = []
+        let flashPhase = Int(time * 6) % 2 == 0
+
+        for v in vehicles {
+            if v.kind == .police {
+                v.lightbarRed?.isHidden = (wantedLevel == 0) ? true : !flashPhase
+                v.lightbarBlue?.isHidden = (wantedLevel == 0) ? true : flashPhase
+                policeCoords.append(CGPoint(x: CGFloat(v.node.position.x), y: CGFloat(v.node.position.z)))
+            }
+
+            guard v.isAI else { continue }
+
+            if v.kind == .police && wantedLevel > 0 {
+                let dx = playerNode.position.x - v.node.position.x
+                let dz = playerNode.position.z - v.node.position.z
+                let dist = hypot(dx, dz)
+                v.yaw = atan2(dx, dz)
+                v.node.eulerAngles.y = v.yaw
+                let spd: Float = (dist > 8) ? 26.0 : 0
+                let nx = v.node.position.x + sin(v.yaw) * spd * dt
+                let nz = v.node.position.z + cos(v.yaw) * spd * dt
+                if mapBuilder.canMoveTo(x: nx, z: nz, radius: 1.9) {
+                    v.node.position.x = nx
+                    v.node.position.z = nz
+                }
+            } else {
+                let spd: Float = 12.0
+                let nx = v.node.position.x + sin(v.yaw) * spd * dt
+                let nz = v.node.position.z + cos(v.yaw) * spd * dt
+                if mapBuilder.canMoveTo(x: nx, z: nz, radius: 1.9) {
+                    v.node.position.x = nx
+                    v.node.position.z = nz
+                } else {
+                    v.yaw += Float.pi / 2
+                    v.node.eulerAngles.y = v.yaw
+                }
+            }
+
+            if isDriving, let pCar = currentVehicle, pCar.id != v.id {
+                let d = hypot(v.node.position.x - pCar.node.position.x, v.node.position.z - pCar.node.position.z)
+                if d < 3.6 && abs(pCar.speed) > 15 {
+                    pCar.speed *= 0.5
+                    CitySoundManager.shared.play(.crash)
+                    if v.kind == .police {
+                        raiseWantedLevel()
+                    }
+                }
+            }
+        }
+
+        DispatchQueue.main.async {
+            self.policePositions2D = policeCoords
+        }
+    }
+
+    private func updateWantedSystem(_ dt: Float) {
+        guard wantedLevel > 0 else { return }
+        sirenTimer -= dt
+        if sirenTimer <= 0 {
+            sirenTimer = 2.4
+            CitySoundManager.shared.play(.siren)
+        }
+        wantedCooldown -= dt
+        if wantedCooldown <= 0 {
+            DispatchQueue.main.async {
+                self.wantedLevel = 0
+                self.showToast("Вы оторвались от погони ДПС!")
+            }
+        }
+    }
+
+    private func checkMissionCheckpoint() {
+        guard let mid = saveData.activeMissionID, let mission = MissionID(rawValue: mid) else { return }
+        let cps = mission.checkpoints
+        let idx = saveData.activeCheckpointIndex
+        guard idx < cps.count else { return }
+        let target = cps[idx]
+        let dist = hypot(playerNode.position.x - target.0, playerNode.position.z - target.1)
+        if dist < 9.0 {
+            if idx + 1 < cps.count {
+                DispatchQueue.main.async {
+                    self.saveData.activeCheckpointIndex += 1
+                    self.persist()
+                    self.updateBeaconPosition()
+                    CitySoundManager.shared.play(.cash)
+                    self.showToast("Точка пройдена! Езжайте к следующему маяку.")
+                }
+            } else {
+                DispatchQueue.main.async {
+                    self.saveData.completedMissions.insert(mission.rawValue)
+                    self.saveData.money += mission.rewardMoney
+                    let next = MissionID.allCases.first { !self.saveData.completedMissions.contains($0.rawValue) }
+                    self.saveData.activeMissionID = next?.rawValue
+                    self.saveData.activeCheckpointIndex = 0
+                    self.persist()
+                    self.updateBeaconPosition()
+                    CitySoundManager.shared.play(.mission)
+                    self.showToast("Миссия «\(mission.title)» выполнена! +\(mission.rewardMoney) ₽")
+                }
+            }
+        }
+    }
+
+    private func checkTaxiCheckpoint() {
+        guard isTaxiJobActive, let target = taxiTarget else { return }
+        let dist = hypot(playerNode.position.x - target.0, playerNode.position.z - target.1)
+        if dist < 10.0 {
+            let reward = target.2
+            DispatchQueue.main.async {
+                self.saveData.money += reward
+                self.persist()
+                self.isTaxiJobActive = false
+                self.taxiJobTitle = ""
+                self.taxiTarget = nil
+                self.taxiBeaconNode.isHidden = true
+                CitySoundManager.shared.play(.mission)
+                self.showToast("Пассажир доставлен! +\(reward) ₽")
+            }
+        }
+    }
+
+    private func updateCamera(dt: Float) {
+        let targetPos = isDriving ? (currentVehicle?.node.position ?? playerNode.position) : playerNode.position
+        let dist: Float = isDriving ? (14.5 + abs(currentVehicle?.speed ?? 0) * 0.14) : 10.5
+        let height: Float = isDriving ? 6.8 : 5.2
+
+        let desiredCam = SCNVector3(
+            targetPos.x - sin(playerYaw) * dist,
+            targetPos.y + height,
+            targetPos.z - cos(playerYaw) * dist
+        )
+
+        let lerp = min(1.0, dt * 6.5)
+        cameraNode.position.x += (desiredCam.x - cameraNode.position.x) * lerp
+        cameraNode.position.y += (desiredCam.y - cameraNode.position.y) * lerp
+        cameraNode.position.z += (desiredCam.z - cameraNode.position.z) * lerp
+
+        let lookTarget = SCNVector3(targetPos.x, targetPos.y + 1.6, targetPos.z)
+        cameraNode.look(at: lookTarget)
+    }
+
+    private func syncHUDState() {
+        let px = playerNode.position.x
+        let pz = playerNode.position.z
+        let dist = MoscowDistrict.at(x: px, z: pz)
+        let kmh = isDriving ? Int(abs(currentVehicle?.speed ?? 0) * 3.2) : 0
+        let canEnter = !isDriving && (nearestVehicle != nil)
+        let vName = nearestVehicle?.kind.displayName ?? ""
+
+        DispatchQueue.main.async {
+            self.playerPos2D = CGPoint(x: CGFloat(px), y: CGFloat(pz))
+            if self.currentDistrict != dist { self.currentDistrict = dist }
+            if self.speedKmh != kmh { self.speedKmh = kmh }
+            if self.canEnterVehicle != canEnter { self.canEnterVehicle = canEnter }
+            if self.nearbyVehicleName != vName { self.nearbyVehicleName = vName }
+        }
+    }
+}
