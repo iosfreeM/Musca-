@@ -250,7 +250,7 @@ final class MoscowMapBuilder {
             glassMat.roughness.contents = 0.08
             addBuilding(into: root, x: tx, z: tz, width: size, height: height, length: size, material: glassMat, hasCollision: true)
 
-            let crown = SCNBox(width: size * 0.7, height: 1.5, length: size * 0.7, chamferRadius: 0)
+            let crown = SCNBox(width: CGFloat(size * 0.7), height: 1.5, length: CGFloat(size * 0.7), chamferRadius: 0)
             let cMat = SCNMaterial()
             cMat.emission.contents = UIColor.cyan
             crown.materials = [cMat]
