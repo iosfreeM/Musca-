@@ -768,7 +768,7 @@ final class MoscowGameController: NSObject, ObservableObject, SCNSceneRendererDe
 
         updatePedestrians(dt: dt)
         updateVehiclesAI(dt: dt, time: time)
-        updateWantedSystem(dt: dt)
+        updateWantedSystem(dt)
         checkMissionCheckpoint()
         checkTaxiCheckpoint()
         updateCamera(dt: dt)
