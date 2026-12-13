@@ -3,6 +3,7 @@ import SceneKit
 
 struct MoscowGameView: View {
     @ObservedObject var controller: MoscowGameController
+    @State private var lastCamDragX: CGFloat = 0
 
     var body: some View {
         ZStack {
@@ -12,6 +13,17 @@ struct MoscowGameView: View {
                 delegate: controller
             )
             .ignoresSafeArea()
+            .gesture(
+                DragGesture(minimumDistance: 4)
+                    .onChanged { v in
+                        let delta = v.translation.width - lastCamDragX
+                        lastCamDragX = v.translation.width
+                        controller.rotateCamera(deltaX: Float(delta))
+                    }
+                    .onEnded { _ in
+                        lastCamDragX = 0
+                    }
+            )
 
             if !controller.isInMainMenu {
                 hudLayer

@@ -9,16 +9,18 @@ struct CityJoystick: View {
         ZStack {
             Circle()
                 .fill(Color.black.opacity(0.45))
-                .frame(width: 112, height: 112)
-                .overlay(Circle().stroke(Color.white.opacity(0.35), lineWidth: 1.5))
+                .frame(width: 118, height: 118)
+                .overlay(Circle().stroke(Color.white.opacity(0.38), lineWidth: 1.5))
 
             Circle()
-                .fill(Color.white.opacity(0.85))
-                .frame(width: 44, height: 44)
+                .fill(Color.white.opacity(0.88))
+                .frame(width: 46, height: 46)
                 .offset(offset)
         }
+        .frame(width: 124, height: 124)
+        .contentShape(Circle())
         .gesture(
-            DragGesture(minimumDistance: 0)
+            DragGesture(minimumDistance: 0, coordinateSpace: .local)
                 .onChanged { v in
                     let dx = v.translation.width
                     let dy = v.translation.height
@@ -31,7 +33,7 @@ struct CityJoystick: View {
                     onChange(CGVector(dx: offset.width / maxR, dy: -offset.height / maxR))
                 }
                 .onEnded { _ in
-                    withAnimation(.spring(response: 0.2)) { offset = .zero }
+                    withAnimation(.spring(response: 0.18)) { offset = .zero }
                     onChange(.zero)
                 }
         )
@@ -50,23 +52,25 @@ struct HoldButton: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 14)
-                .fill(color.opacity(pressed ? 0.85 : 0.45))
+            RoundedRectangle(cornerRadius: 16)
+                .fill(color.opacity(pressed ? 0.88 : 0.48))
                 .frame(width: width, height: height)
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.55), lineWidth: 1.5))
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.6), lineWidth: 1.5))
 
-            VStack(spacing: 2) {
+            VStack(spacing: 3) {
                 Image(systemName: icon)
-                    .font(.system(size: 20, weight: .bold))
+                    .font(.system(size: 21, weight: .bold))
                     .foregroundColor(.white)
                 Text(label)
                     .font(.system(size: 10, weight: .bold))
                     .foregroundColor(.white)
             }
         }
+        .frame(width: width, height: height)
+        .contentShape(RoundedRectangle(cornerRadius: 16))
         .scaleEffect(pressed ? 0.94 : 1.0)
         .gesture(
-            DragGesture(minimumDistance: 0)
+            DragGesture(minimumDistance: 0, coordinateSpace: .local)
                 .onChanged { _ in
                     if !pressed {
                         pressed = true
