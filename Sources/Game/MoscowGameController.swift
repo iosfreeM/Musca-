@@ -15,6 +15,7 @@ final class VehicleEntity {
 
     private var bodyMaterial = SCNMaterial()
     private var cabinMaterial = SCNMaterial()
+    private var rimMaterial = SCNMaterial()
     private var spoilerNode: SCNNode?
     private var neonNode: SCNNode?
 
@@ -32,64 +33,170 @@ final class VehicleEntity {
         let isSUV = kind.bodyStyle == .suv
         let isSport = kind.bodyStyle == .sport
 
-        let bodyH: CGFloat = isSUV ? 0.92 : (isSport ? 0.68 : 0.76)
-        let body = SCNBox(width: 2.35, height: bodyH, length: 4.85, chamferRadius: 0.24)
-        bodyMaterial.diffuse.contents = kind.bodyColor
-        bodyMaterial.specular.contents = UIColor.white
-        bodyMaterial.shininess = 0.85
+        let bodyH: CGFloat = isSUV ? 0.86 : (isSport ? 0.62 : 0.70)
+        bodyMaterial.lightingModel = .physicallyBased
+        bodyMaterial.diffuse.contents = Self.stockTexture(for: kind) ?? kind.bodyColor
+        bodyMaterial.metalness.contents = 0.45
+        bodyMaterial.roughness.contents = 0.15
+        bodyMaterial.clearCoat.contents = 1.0
+        bodyMaterial.clearCoatRoughness.contents = 0.05
+
+        // Main lower chassis
+        let body = SCNBox(width: 2.34, height: bodyH, length: 4.90, chamferRadius: 0.24)
         body.materials = [bodyMaterial]
         let bodyNode = SCNNode(geometry: body)
-        bodyNode.position = SCNVector3(0, Float(bodyH) * 0.5 + 0.35, 0)
+        bodyNode.position = SCNVector3(0, Float(bodyH) * 0.5 + 0.34, 0)
         node.addChildNode(bodyNode)
 
-        let cabinH: CGFloat = isSUV ? 0.85 : (isSport ? 0.54 : 0.62)
-        let cabinLen: CGFloat = isSUV ? 3.0 : 2.45
-        let cabin = SCNBox(width: 1.98, height: cabinH, length: cabinLen, chamferRadius: 0.2)
-        cabinMaterial.diffuse.contents = UIColor(red: 0.14, green: 0.18, blue: 0.26, alpha: 0.88)
-        cabinMaterial.specular.contents = UIColor.cyan
+        // Front hood & bumper lip
+        let hood = SCNBox(width: 2.20, height: 0.14, length: 1.55, chamferRadius: 0.08)
+        hood.materials = [bodyMaterial]
+        let hoodNode = SCNNode(geometry: hood)
+        hoodNode.position = SCNVector3(0, Float(bodyH) + 0.34, 1.52)
+        hoodNode.eulerAngles.x = 0.06
+        node.addChildNode(hoodNode)
+
+        // Front radiator grille
+        let grilleMat = SCNMaterial()
+        grilleMat.diffuse.contents = UIColor(white: 0.08, alpha: 1)
+        grilleMat.metalness.contents = 0.8
+        let grille = SCNBox(width: 1.25, height: 0.28, length: 0.08, chamferRadius: 0.03)
+        grille.materials = [grilleMat]
+        let gNode = SCNNode(geometry: grille)
+        gNode.position = SCNVector3(0, 0.58, 2.46)
+        node.addChildNode(gNode)
+
+        // Aerodynamic cabin + sloped windshield
+        let cabinH: CGFloat = isSUV ? 0.78 : (isSport ? 0.52 : 0.60)
+        let cabinLen: CGFloat = isSUV ? 2.85 : 2.30
+        cabinMaterial.lightingModel = .physicallyBased
+        cabinMaterial.diffuse.contents = UIColor(red: 0.12, green: 0.16, blue: 0.24, alpha: 0.90)
+        cabinMaterial.roughness.contents = 0.08
+        cabinMaterial.metalness.contents = 0.25
+
+        let cabin = SCNBox(width: 1.94, height: cabinH, length: cabinLen, chamferRadius: 0.22)
         cabin.materials = [cabinMaterial]
         let cabinNode = SCNNode(geometry: cabin)
-        cabinNode.position = SCNVector3(0, Float(bodyH) + 0.35 + Float(cabinH) * 0.45, -0.2)
+        cabinNode.position = SCNVector3(0, Float(bodyH) + 0.32 + Float(cabinH) * 0.45, -0.22)
         node.addChildNode(cabinNode)
 
+        // Roof panel
+        let roof = SCNBox(width: 1.82, height: 0.06, length: cabinLen * 0.75, chamferRadius: 0.04)
+        roof.materials = [bodyMaterial]
+        let roofNode = SCNNode(geometry: roof)
+        roofNode.position = SCNVector3(0, Float(bodyH) + 0.32 + Float(cabinH) * 0.92, -0.28)
+        node.addChildNode(roofNode)
+
+        // Side mirrors
+        for mx in [-1.18, 1.18] as [Float] {
+            let mirror = SCNBox(width: 0.24, height: 0.14, length: 0.18, chamferRadius: 0.04)
+            mirror.materials = [bodyMaterial]
+            let mNode = SCNNode(geometry: mirror)
+            mNode.position = SCNVector3(mx, Float(bodyH) + 0.42, 0.72)
+            node.addChildNode(mNode)
+        }
+
+        // Tires + Alloy Rims
         let wheelMat = SCNMaterial()
-        wheelMat.diffuse.contents = UIColor(white: 0.08, alpha: 1)
-        let wheelOffsets: [(Float, Float)] = [(-1.18, 1.48), (1.18, 1.48), (-1.18, -1.48), (1.18, -1.48)]
+        wheelMat.diffuse.contents = UIColor(white: 0.07, alpha: 1)
+        rimMaterial.lightingModel = .physicallyBased
+        if let rPath = Bundle.main.path(forResource: "car_wheel_tire", ofType: "png"),
+           let rImg = UIImage(contentsOfFile: rPath) {
+            rimMaterial.diffuse.contents = rImg
+        } else {
+            rimMaterial.diffuse.contents = UIColor(white: 0.82, alpha: 1)
+        }
+        rimMaterial.metalness.contents = 0.88
+        rimMaterial.roughness.contents = 0.18
+
+        let wheelR: CGFloat = isSUV ? 0.46 : 0.40
+        let wheelOffsets: [(Float, Float)] = [(-1.18, 1.50), (1.18, 1.50), (-1.18, -1.50), (1.18, -1.50)]
         for (wx, wz) in wheelOffsets {
-            let wheel = SCNCylinder(radius: isSUV ? 0.46 : 0.40, height: 0.32)
+            let wheel = SCNCylinder(radius: wheelR, height: 0.32)
             wheel.materials = [wheelMat]
             let wNode = SCNNode(geometry: wheel)
             wNode.eulerAngles.z = .pi / 2
-            wNode.position = SCNVector3(wx, isSUV ? 0.46 : 0.40, wz)
+            wNode.position = SCNVector3(wx, Float(wheelR), wz)
             node.addChildNode(wNode)
+
+            let rim = SCNCylinder(radius: wheelR * 0.62, height: 0.34)
+            rim.materials = [rimMaterial]
+            let rNode = SCNNode(geometry: rim)
+            rNode.eulerAngles.z = .pi / 2
+            rNode.position = SCNVector3(wx, Float(wheelR), wz)
+            node.addChildNode(rNode)
         }
 
-        // LED Headlights
-        let headMat = SCNMaterial()
-        headMat.emission.contents = UIColor(red: 0.92, green: 0.98, blue: 1.0, alpha: 1)
-        for hx in [-0.78, 0.78] as [Float] {
-            let hl = SCNBox(width: 0.48, height: 0.18, length: 0.1, chamferRadius: 0.04)
-            hl.materials = [headMat]
-            let hNode = SCNNode(geometry: hl)
-            hNode.position = SCNVector3(hx, 0.78, 2.45)
-            node.addChildNode(hNode)
+        // Dual-Element LED Headlights (Dark Housing + Xenon Lens + DRL Strip)
+        let housingMat = SCNMaterial()
+        housingMat.diffuse.contents = UIColor(white: 0.06, alpha: 1)
+        let drlMat = SCNMaterial()
+        drlMat.emission.contents = UIColor(red: 0.80, green: 0.96, blue: 1.0, alpha: 1)
+        let lensMat = SCNMaterial()
+        lensMat.diffuse.contents = UIColor.white
+        lensMat.emission.contents = UIColor(red: 0.95, green: 0.98, blue: 1.0, alpha: 1)
+
+        for hx in [-0.82, 0.82] as [Float] {
+            let bezel = SCNBox(width: 0.54, height: 0.22, length: 0.10, chamferRadius: 0.04)
+            bezel.materials = [housingMat]
+            let bNode = SCNNode(geometry: bezel)
+            bNode.position = SCNVector3(hx, 0.78, 2.45)
+            node.addChildNode(bNode)
+
+            let drl = SCNBox(width: 0.48, height: 0.045, length: 0.12, chamferRadius: 0.02)
+            drl.materials = [drlMat]
+            let dNode = SCNNode(geometry: drl)
+            dNode.position = SCNVector3(hx, 0.85, 2.46)
+            node.addChildNode(dNode)
+
+            let lens = SCNSphere(radius: 0.075)
+            lens.materials = [lensMat]
+            let lNode = SCNNode(geometry: lens)
+            lNode.position = SCNVector3(hx, 0.75, 2.47)
+            node.addChildNode(lNode)
         }
 
-        // LED Taillights
+        // Sleek LED Taillights + Lightbar Accent
         let tailMat = SCNMaterial()
-        tailMat.emission.contents = UIColor.red
-        for tx in [-0.75, 0.75] as [Float] {
-            let tl = SCNBox(width: 0.50, height: 0.16, length: 0.1, chamferRadius: 0.04)
+        tailMat.emission.contents = UIColor(red: 1.0, green: 0.08, blue: 0.12, alpha: 1)
+        for tx in [-0.78, 0.78] as [Float] {
+            let bezel = SCNBox(width: 0.58, height: 0.18, length: 0.10, chamferRadius: 0.04)
+            bezel.materials = [housingMat]
+            let bNode = SCNNode(geometry: bezel)
+            bNode.position = SCNVector3(tx, 0.80, -2.45)
+            node.addChildNode(bNode)
+
+            let tl = SCNBox(width: 0.52, height: 0.08, length: 0.12, chamferRadius: 0.02)
             tl.materials = [tailMat]
             let tNode = SCNNode(geometry: tl)
-            tNode.position = SCNVector3(tx, 0.78, -2.45)
+            tNode.position = SCNVector3(tx, 0.80, -2.46)
             node.addChildNode(tNode)
         }
+        let lightbar = SCNBox(width: 1.4, height: 0.035, length: 0.08, chamferRadius: 0.01)
+        lightbar.materials = [tailMat]
+        let lbNode = SCNNode(geometry: lightbar)
+        lbNode.position = SCNVector3(0, 0.80, -2.46)
+        node.addChildNode(lbNode)
 
-        // 3D Spoiler (hidden until tuned)
+        // Dual Chrome Exhausts
+        for ex in [-0.62, 0.62] as [Float] {
+            let pipe = SCNCylinder(radius: 0.08, height: 0.25)
+            pipe.materials = [rimMaterial]
+            let pNode = SCNNode(geometry: pipe)
+            pNode.eulerAngles.x = .pi / 2
+            pNode.position = SCNVector3(ex, 0.36, -2.48)
+            node.addChildNode(pNode)
+        }
+
+        // 3D Carbon GT Spoiler (hidden until tuned)
         let sp = SCNNode()
         let wingMat = SCNMaterial()
-        wingMat.diffuse.contents = UIColor(white: 0.1, alpha: 1)
+        if let path = Bundle.main.path(forResource: "carbon_spoiler", ofType: "png"),
+           let img = UIImage(contentsOfFile: path) {
+            wingMat.diffuse.contents = img
+        } else {
+            wingMat.diffuse.contents = UIColor(white: 0.1, alpha: 1)
+        }
         let wing = SCNBox(width: 2.25, height: 0.10, length: 0.45, chamferRadius: 0.03)
         wing.materials = [wingMat]
         let wingNode = SCNNode(geometry: wing)
@@ -102,7 +209,7 @@ final class VehicleEntity {
             stNode.position = SCNVector3(sx, 0.19, 0)
             sp.addChildNode(stNode)
         }
-        sp.position = SCNVector3(0, Float(bodyH) + 0.35, -2.1)
+        sp.position = SCNVector3(0, Float(bodyH) + 0.34, -2.1)
         sp.isHidden = true
         node.addChildNode(sp)
         self.spoilerNode = sp
@@ -120,12 +227,12 @@ final class VehicleEntity {
         self.neonNode = nNode
 
         if kind == .police {
-            let stripe = SCNBox(width: 2.38, height: 0.35, length: 2.1, chamferRadius: 0)
+            let stripe = SCNBox(width: 2.38, height: 0.32, length: 2.1, chamferRadius: 0)
             let sMat = SCNMaterial()
             sMat.diffuse.contents = UIColor(red: 0.08, green: 0.28, blue: 0.78, alpha: 1)
             stripe.materials = [sMat]
             let sNode = SCNNode(geometry: stripe)
-            sNode.position = SCNVector3(0, 0.75, 0)
+            sNode.position = SCNVector3(0, 0.72, 0)
             node.addChildNode(sNode)
 
             let redBox = SCNBox(width: 0.6, height: 0.18, length: 0.32, chamferRadius: 0.04)
@@ -148,11 +255,27 @@ final class VehicleEntity {
         }
     }
 
+    static func stockTexture(for kind: VehicleKind) -> UIImage? {
+        let name = (kind == .police) ? "car_police_livery" : "car_\(kind.rawValue)"
+        if let path = Bundle.main.path(forResource: name, ofType: "png") {
+            return UIImage(contentsOfFile: path)
+        }
+        return nil
+    }
+
     func applyTuning(_ tuning: VehicleTuning) {
-        bodyMaterial.diffuse.contents = tuning.paint.uiColor ?? kind.bodyColor
+        bodyMaterial.diffuse.contents = tuning.paint.uiColor ?? (Self.stockTexture(for: kind) ?? kind.bodyColor)
         cabinMaterial.diffuse.contents = (tuning.tintLevel > 0)
             ? UIColor(red: 0.02, green: 0.02, blue: 0.04, alpha: 0.99)
             : UIColor(red: 0.14, green: 0.18, blue: 0.26, alpha: 0.88)
+        if let rimCol = tuning.rimStyle.uiColor {
+            rimMaterial.diffuse.contents = rimCol
+        } else if let rPath = Bundle.main.path(forResource: "car_wheel_tire", ofType: "png"),
+                  let rImg = UIImage(contentsOfFile: rPath) {
+            rimMaterial.diffuse.contents = rImg
+        } else {
+            rimMaterial.diffuse.contents = UIColor(white: 0.82, alpha: 1)
+        }
         spoilerNode?.isHidden = !tuning.hasSpoiler
 
         if let nCol = tuning.neon.uiColor {
@@ -346,7 +469,14 @@ final class MoscowGameController: NSObject, ObservableObject, SCNSceneRendererDe
 
     // MARK: - Scene Setup
     private func setupScene() {
-        scene.background.contents = UIColor(red: 0.14, green: 0.12, blue: 0.24, alpha: 1)
+        if let skyPath = Bundle.main.path(forResource: "env_sky", ofType: "png"),
+           let skyImg = UIImage(contentsOfFile: skyPath) {
+            scene.background.contents = skyImg
+            scene.lightingEnvironment.contents = skyImg
+            scene.lightingEnvironment.intensity = 1.45
+        } else {
+            scene.background.contents = UIColor(red: 0.14, green: 0.12, blue: 0.24, alpha: 1)
+        }
         scene.fogColor = UIColor(red: 0.16, green: 0.14, blue: 0.26, alpha: 1)
         scene.fogStartDistance = 170
         scene.fogEndDistance = 420
