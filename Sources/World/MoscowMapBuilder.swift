@@ -43,12 +43,12 @@ final class MoscowMapBuilder {
 
         // 1. Ground Base
         let groundGeo = SCNFloor()
-        groundGeo.reflectivity = 0.14
+        groundGeo.reflectivity = 0.12
         let groundMat = texturedMaterial(
             named: "sidewalk_cobble",
             fallbackColor: UIColor(red: 0.16, green: 0.17, blue: 0.20, alpha: 1),
-            repeatX: 40,
-            repeatY: 40
+            repeatX: 48,
+            repeatY: 48
         )
         groundGeo.materials = [groundMat]
         let groundNode = SCNNode(geometry: groundGeo)
@@ -80,7 +80,7 @@ final class MoscowMapBuilder {
         obstacles.append(CityObstacle(rect: CGRect(x: -108, y: 55, width: 216, height: 50)))
         obstacles.append(CityObstacle(rect: CGRect(x: 132, y: 55, width: 218, height: 50)))
 
-        // 3. Roads & Bridges
+        // 3. Roads, Sidewalks & Bridges
         buildRoads(into: root)
 
         let bridgeMat = texturedMaterial(
@@ -107,26 +107,27 @@ final class MoscowMapBuilder {
             }
         }
 
-        // 4. Landmarks
+        // 4. Landmarks & Dense City Quarters
         buildKremlinAndRedSquare(into: root)
         buildMoscowCity(into: root)
         buildMSUTower(into: root)
         buildGorkyPark(into: root)
         buildCityBlocks(into: root)
+        buildStreetLightsAndTrees(into: root)
     }
 
     private func buildRoads(into root: SCNNode) {
         let roadMatH = texturedMaterial(
             named: "asphalt",
             fallbackColor: UIColor(red: 0.10, green: 0.10, blue: 0.12, alpha: 1),
-            repeatX: 28,
+            repeatX: 30,
             repeatY: 1
         )
         let roadMatV = texturedMaterial(
             named: "asphalt",
             fallbackColor: UIColor(red: 0.10, green: 0.10, blue: 0.12, alpha: 1),
             repeatX: 1,
-            repeatY: 28
+            repeatY: 30
         )
         let lineMat = SCNMaterial()
         lineMat.diffuse.contents = UIColor(white: 0.92, alpha: 0.85)
@@ -138,8 +139,8 @@ final class MoscowMapBuilder {
             node.position = SCNVector3(0, 0.02, z)
             root.addChildNode(node)
 
-            for x in stride(from: -290, through: 290, by: 24) {
-                let dash = SCNBox(width: 10, height: 0.1, length: 0.5, chamferRadius: 0)
+            for x in stride(from: -290, through: 290, by: 22) {
+                let dash = SCNBox(width: 10, height: 0.1, length: 0.45, chamferRadius: 0)
                 dash.materials = [lineMat]
                 let dNode = SCNNode(geometry: dash)
                 dNode.position = SCNVector3(Float(x), 0.03, z)
@@ -153,6 +154,15 @@ final class MoscowMapBuilder {
             let node = SCNNode(geometry: road)
             node.position = SCNVector3(x, 0.02, 0)
             root.addChildNode(node)
+
+            for z in stride(from: -290, through: 290, by: 22) {
+                if Float(z) > 48 && Float(z) < 112 { continue }
+                let dash = SCNBox(width: 0.45, height: 0.1, length: 10, chamferRadius: 0)
+                dash.materials = [lineMat]
+                let dNode = SCNNode(geometry: dash)
+                dNode.position = SCNVector3(x, 0.03, Float(z))
+                root.addChildNode(dNode)
+            }
         }
     }
 
@@ -160,13 +170,13 @@ final class MoscowMapBuilder {
         let plazaMat = texturedMaterial(
             named: "sidewalk_cobble",
             fallbackColor: UIColor(red: 0.34, green: 0.30, blue: 0.28, alpha: 1),
-            repeatX: 5,
-            repeatY: 5
+            repeatX: 6,
+            repeatY: 6
         )
-        let plaza = SCNBox(width: 66, height: 0.14, length: 66, chamferRadius: 0)
+        let plaza = SCNBox(width: 72, height: 0.14, length: 68, chamferRadius: 0)
         plaza.materials = [plazaMat]
         let pNode = SCNNode(geometry: plaza)
-        pNode.position = SCNVector3(48, 0.04, -36)
+        pNode.position = SCNVector3(52, 0.04, -38)
         root.addChildNode(pNode)
 
         let brickWallMat = texturedMaterial(
@@ -175,66 +185,68 @@ final class MoscowMapBuilder {
             repeatX: 6,
             repeatY: 2
         )
-        addBuilding(into: root, x: 90, z: -36, width: 12, height: 12, length: 64, material: brickWallMat, hasCollision: true)
+        addBuilding(into: root, x: 92, z: -38, width: 10, height: 11, length: 62, material: brickWallMat, hasCollision: true)
+        addBuilding(into: root, x: 56, z: -68, width: 68, height: 10, length: 8, material: brickWallMat, hasCollision: true)
 
         let towerMat = texturedMaterial(
             named: "kremlin_brick",
-            fallbackColor: UIColor(red: 0.62, green: 0.17, blue: 0.16, alpha: 1),
+            fallbackColor: UIColor(red: 0.66, green: 0.18, blue: 0.16, alpha: 1),
             repeatX: 2,
-            repeatY: 5
+            repeatY: 4
         )
-        addBuilding(into: root, x: 84, z: -36, width: 10, height: 34, length: 10, material: towerMat, hasCollision: false)
-
-        let roof = SCNPyramid(width: 10, height: 14, length: 10)
-        let roofMat = SCNMaterial()
-        roofMat.diffuse.contents = UIColor(red: 0.10, green: 0.42, blue: 0.26, alpha: 1)
-        roof.materials = [roofMat]
-        let roofNode = SCNNode(geometry: roof)
-        roofNode.position = SCNVector3(84, 34, -36)
-        root.addChildNode(roofNode)
-
-        let star = SCNSphere(radius: 2.2)
+        let greenRoofMat = SCNMaterial()
+        greenRoofMat.diffuse.contents = UIColor(red: 0.08, green: 0.42, blue: 0.20, alpha: 1)
         let starMat = SCNMaterial()
-        starMat.diffuse.contents = UIColor.red
-        starMat.emission.contents = UIColor(red: 1.0, green: 0.15, blue: 0.15, alpha: 1)
-        star.materials = [starMat]
-        let starNode = SCNNode(geometry: star)
-        starNode.position = SCNVector3(84, 50, -36)
-        root.addChildNode(starNode)
+        starMat.diffuse.contents = UIColor.systemRed
+        starMat.emission.contents = UIColor.red
 
-        let domeColors: [UIColor] = [.systemRed, .systemBlue, .systemGreen, .systemYellow, .systemOrange]
-        let baseBox = SCNBox(width: 18, height: 12, length: 18, chamferRadius: 1)
+        for (tx, tz, h) in [(92, -68, 28), (92, -38, 34), (92, -8, 26), (22, -68, 24)] as [(Float, Float, Float)] {
+            addBuilding(into: root, x: tx, z: tz, width: 10, height: h, length: 10, material: towerMat, hasCollision: true)
+
+            let roof = SCNPyramid(width: 11, height: 14, length: 11)
+            roof.materials = [greenRoofMat]
+            let rNode = SCNNode(geometry: roof)
+            rNode.position = SCNVector3(tx, h, tz)
+            root.addChildNode(rNode)
+
+            let star = SCNSphere(radius: 2.0)
+            star.materials = [starMat]
+            let sNode = SCNNode(geometry: star)
+            sNode.position = SCNVector3(tx, h + 15.2, tz)
+            root.addChildNode(sNode)
+        }
+
+        // St. Basil's Cathedral
         let baseMat = texturedMaterial(
-            named: "msu_stone",
-            fallbackColor: UIColor(red: 0.85, green: 0.82, blue: 0.76, alpha: 1),
+            named: "kremlin_brick",
+            fallbackColor: UIColor(red: 0.78, green: 0.72, blue: 0.64, alpha: 1),
             repeatX: 2,
             repeatY: 2
         )
-        baseBox.materials = [baseMat]
-        let catNode = SCNNode(geometry: baseBox)
-        catNode.position = SCNVector3(52, 6, 10)
-        root.addChildNode(catNode)
-        obstacles.append(CityObstacle(rect: CGRect(x: 43, y: 1, width: 18, height: 18)))
+        addBuilding(into: root, x: 52, z: -20, width: 18, height: 13, length: 18, material: baseMat, hasCollision: true)
 
-        let offsets: [(Float, Float, Float)] = [(0, 18, 0), (-6, 15, -6), (6, 15, -6), (-6, 15, 6), (6, 15, 6)]
+        let domeColors: [UIColor] = [.systemRed, .systemBlue, .systemGreen, .systemYellow, .systemOrange]
+        let offsets: [(Float, Float, Float)] = [(0, 17, 0), (-5, 14, -5), (5, 14, -5), (-5, 14, 5), (5, 14, 5)]
         for (idx, off) in offsets.enumerated() {
-            let dome = SCNSphere(radius: idx == 0 ? 4.2 : 2.8)
+            let dome = SCNSphere(radius: idx == 0 ? 4.4 : 2.9)
             let dMat = SCNMaterial()
             dMat.diffuse.contents = domeColors[idx % domeColors.count]
             dome.materials = [dMat]
             let dNode = SCNNode(geometry: dome)
-            dNode.position = SCNVector3(52 + off.0, off.1, 10 + off.2)
+            dNode.position = SCNVector3(52 + off.0, off.1, -20 + off.2)
             root.addChildNode(dNode)
         }
     }
 
     private func buildMoscowCity(into root: SCNNode) {
         let towers: [(Float, Float, Float, Float)] = [
-            (-185, -110, 22, 95),
-            (-155, -110, 20, 78),
-            (-210, -40, 24, 112),
-            (-175, -40, 20, 86),
-            (-150, -35, 18, 66)
+            (-192, -120, 22, 98),
+            (-160, -120, 20, 82),
+            (-210, -40, 24, 118),
+            (-175, -40, 20, 90),
+            (-150, -35, 18, 70),
+            (-195, -200, 22, 84),
+            (-155, -200, 20, 74)
         ]
 
         for (tx, tz, size, height) in towers {
@@ -242,20 +254,20 @@ final class MoscowMapBuilder {
                 named: "skyscraper_glass",
                 fallbackColor: UIColor(red: 0.16, green: 0.42, blue: 0.65, alpha: 1),
                 repeatX: 2,
-                repeatY: height / 22.0,
-                emissionIntensity: 0.35
+                repeatY: height / 20.0,
+                emissionIntensity: 0.38
             )
             glassMat.lightingModel = .physicallyBased
             glassMat.metalness.contents = 0.65
             glassMat.roughness.contents = 0.08
             addBuilding(into: root, x: tx, z: tz, width: size, height: height, length: size, material: glassMat, hasCollision: true)
 
-            let crown = SCNBox(width: CGFloat(size * 0.7), height: 1.5, length: CGFloat(size * 0.7), chamferRadius: 0)
+            let crown = SCNBox(width: CGFloat(size * 0.72), height: 1.8, length: CGFloat(size * 0.72), chamferRadius: 0)
             let cMat = SCNMaterial()
             cMat.emission.contents = UIColor.cyan
             crown.materials = [cMat]
             let cNode = SCNNode(geometry: crown)
-            cNode.position = SCNVector3(tx, height + 0.8, tz)
+            cNode.position = SCNVector3(tx, height + 0.9, tz)
             root.addChildNode(cNode)
         }
     }
@@ -266,20 +278,20 @@ final class MoscowMapBuilder {
             fallbackColor: UIColor(red: 0.78, green: 0.72, blue: 0.60, alpha: 1),
             repeatX: 3,
             repeatY: 3,
-            emissionIntensity: 0.18
+            emissionIntensity: 0.22
         )
 
-        addBuilding(into: root, x: -180, z: 200, width: 38, height: 22, length: 30, material: stoneMat, hasCollision: true)
-        addBuilding(into: root, x: -180, z: 200, width: 22, height: 48, length: 22, material: stoneMat, hasCollision: false)
-        addBuilding(into: root, x: -180, z: 200, width: 12, height: 68, length: 12, material: stoneMat, hasCollision: false)
+        addBuilding(into: root, x: -180, z: 200, width: 42, height: 22, length: 32, material: stoneMat, hasCollision: true)
+        addBuilding(into: root, x: -180, z: 200, width: 24, height: 50, length: 24, material: stoneMat, hasCollision: false)
+        addBuilding(into: root, x: -180, z: 200, width: 13, height: 70, length: 13, material: stoneMat, hasCollision: false)
 
-        let spire = SCNCone(topRadius: 0.2, bottomRadius: 3.5, height: 22)
+        let spire = SCNCone(topRadius: 0.2, bottomRadius: 3.6, height: 22)
         let sMat = SCNMaterial()
         sMat.diffuse.contents = UIColor.systemYellow
-        sMat.emission.contents = UIColor.yellow.withAlphaComponent(0.45)
+        sMat.emission.contents = UIColor.yellow.withAlphaComponent(0.5)
         spire.materials = [sMat]
         let sNode = SCNNode(geometry: spire)
-        sNode.position = SCNVector3(-180, 79, 200)
+        sNode.position = SCNVector3(-180, 81, 200)
         root.addChildNode(sNode)
     }
 
@@ -290,19 +302,18 @@ final class MoscowMapBuilder {
             repeatX: 8,
             repeatY: 8
         )
-        let lawn = SCNBox(width: 88, height: 0.14, length: 88, chamferRadius: 0)
+        let lawn = SCNBox(width: 90, height: 0.14, length: 90, chamferRadius: 0)
         lawn.materials = [lawnMat]
         let lNode = SCNNode(geometry: lawn)
-        lNode.position = SCNVector3(180, 0.04, 190)
+        lNode.position = SCNVector3(180, 0.04, 195)
         root.addChildNode(lNode)
 
         let rim = SCNCylinder(radius: 9, height: 1.5)
-        let rMat = SCNMaterial()
-        rMat.diffuse.contents = UIColor(white: 0.75, alpha: 1)
-        rim.materials = [rMat]
-        let rNode = SCNNode(geometry: rim)
-        rNode.position = SCNVector3(180, 0.75, 190)
-        root.addChildNode(rNode)
+        let rimMat = texturedMaterial(named: "msu_stone", fallbackColor: .lightGray, repeatX: 3, repeatY: 1)
+        rim.materials = [rimMat]
+        let rimNode = SCNNode(geometry: rim)
+        rimNode.position = SCNVector3(180, 0.75, 195)
+        root.addChildNode(rimNode)
 
         let water = SCNCylinder(radius: 7.5, height: 1.7)
         let wMat = texturedMaterial(
@@ -314,9 +325,9 @@ final class MoscowMapBuilder {
         )
         water.materials = [wMat]
         let wNode = SCNNode(geometry: water)
-        wNode.position = SCNVector3(180, 0.85, 190)
+        wNode.position = SCNVector3(180, 0.85, 195)
         root.addChildNode(wNode)
-        obstacles.append(CityObstacle(rect: CGRect(x: 171, y: 181, width: 18, height: 18)))
+        obstacles.append(CityObstacle(rect: CGRect(x: 171, y: 186, width: 18, height: 18)))
 
         let trunkMat = SCNMaterial()
         trunkMat.diffuse.contents = UIColor(red: 0.36, green: 0.22, blue: 0.12, alpha: 1)
@@ -327,48 +338,162 @@ final class MoscowMapBuilder {
             repeatY: 2
         )
 
-        for (tx, tz) in [(148, 160), (210, 160), (148, 220), (210, 220), (160, 190), (200, 190)] as [(Float, Float)] {
-            let trunk = SCNCylinder(radius: 1.0, height: 6)
-            trunk.materials = [trunkMat]
-            let tNode = SCNNode(geometry: trunk)
-            tNode.position = SCNVector3(tx, 3, tz)
-            root.addChildNode(tNode)
-
-            let crown = SCNSphere(radius: 4.5)
-            crown.materials = [leafMat]
-            let cNode = SCNNode(geometry: crown)
-            cNode.position = SCNVector3(tx, 7.5, tz)
-            root.addChildNode(cNode)
+        for (tx, tz) in [(148, 165), (212, 165), (148, 225), (212, 225), (160, 195), (200, 195), (180, 165), (180, 225)] as [(Float, Float)] {
+            addTree(into: root, x: tx, z: tz, trunkMat: trunkMat, leafMat: leafMat)
         }
     }
 
     private func buildCityBlocks(into root: SCNNode) {
-        let blockCoords: [(Float, Float, Float, Float, Float)] = [
-            (-60, -200, 28, 34, 24),
-            (-25, -200, 24, 42, 24),
-            (40, -200, 32, 38, 24),
-            (80, -200, 26, 28, 24),
-            (-60, -120, 26, 30, 24),
-            (180, -200, 34, 44, 28),
-            (180, -120, 30, 36, 28),
-            (180, -40, 32, 32, 28),
-            (-280, -200, 24, 30, 24),
-            (-280, -120, 24, 35, 24),
-            (-280, 190, 26, 28, 26),
-            (-60, 200, 30, 24, 24),
-            (55, 200, 28, 30, 24)
-        ]
+        let facadeMat1 = texturedMaterial(
+            named: "building_facade",
+            fallbackColor: UIColor(red: 0.28, green: 0.29, blue: 0.34, alpha: 1),
+            repeatX: 2,
+            repeatY: 3,
+            emissionIntensity: 0.32
+        )
+        let stoneMat = texturedMaterial(
+            named: "msu_stone",
+            fallbackColor: UIColor(red: 0.65, green: 0.60, blue: 0.52, alpha: 1),
+            repeatX: 2,
+            repeatY: 2,
+            emissionIntensity: 0.18
+        )
+        let glassMat = texturedMaterial(
+            named: "skyscraper_glass",
+            fallbackColor: UIColor(red: 0.18, green: 0.36, blue: 0.55, alpha: 1),
+            repeatX: 2,
+            repeatY: 3,
+            emissionIntensity: 0.28
+        )
+        let brickMat = texturedMaterial(
+            named: "kremlin_brick",
+            fallbackColor: UIColor(red: 0.52, green: 0.22, blue: 0.18, alpha: 1),
+            repeatX: 2,
+            repeatY: 2,
+            emissionIntensity: 0.15
+        )
+        let materials = [facadeMat1, stoneMat, glassMat, brickMat]
 
-        for (bx, bz, w, h, l) in blockCoords {
-            let mat = texturedMaterial(
-                named: "building_facade",
-                fallbackColor: UIColor(red: 0.28, green: 0.29, blue: 0.34, alpha: 1),
-                repeatX: 2,
-                repeatY: h / 14.0,
-                emissionIntensity: 0.28
-            )
-            addBuilding(into: root, x: bx, z: bz, width: w, height: h, length: l, material: mat, hasCollision: true)
+        // Populate every block between roadXs and roadZs cleanly
+        let xBands: [(Float, Float)] = [(-295, -255), (-225, -135), (-105, -15), (15, 105), (135, 225), (255, 295)]
+        let zBands: [(Float, Float)] = [(-295, -255), (-225, -175), (-145, -95), (-65, -15), (15, 42), (118, 145), (175, 225), (255, 295)]
+
+        var idx = 0
+        for (xMin, xMax) in xBands {
+            for (zMin, zMax) in zBands {
+                let cx = (xMin + xMax) * 0.5
+                let cz = (zMin + zMax) * 0.5
+
+                // Skip landmarks already occupying specific blocks
+                if cx > 10 && cx < 110 && cz > -75 && cz < 5 { continue } // Kremlin & Red Square
+                if cx > -230 && cx < -130 && cz > -150 && cz < -10 { continue } // Moscow-City
+                if cx > -230 && cx < -130 && cz > 165 && cz < 235 { continue } // MSU
+                if cx > 130 && cx < 230 && cz > 165 && cz < 235 { continue } // Gorky Park
+
+                let spanX = xMax - xMin
+                let spanZ = zMax - zMin
+
+                if spanX >= 60 && spanZ >= 42 {
+                    // 2x2 dense urban block (4 distinct buildings with courtyard space)
+                    let subOffsets: [(Float, Float)] = [(-22, -13), (22, -13), (-22, 13), (22, 13)]
+                    for (ox, oz) in subOffsets {
+                        let w: Float = 26 + Float((idx * 7) % 10)
+                        let l: Float = 18 + Float((idx * 5) % 8)
+                        let h: Float = 20 + Float((idx * 11) % 34)
+                        let mat = materials[idx % materials.count]
+                        addBuilding(into: root, x: cx + ox, z: cz + oz, width: w, height: h, length: l, material: mat, hasCollision: true)
+                        addRoofAccent(into: root, x: cx + ox, y: h, z: cz + oz, width: w, length: l)
+                        idx += 1
+                    }
+                } else {
+                    // Perimeter / narrow boulevard block (2 buildings)
+                    let count = spanX >= 50 ? 2 : 1
+                    for k in 0..<count {
+                        let ox: Float = count == 2 ? (k == 0 ? -18 : 18) : 0
+                        let w: Float = min(spanX - 8, 28 + Float((idx * 3) % 8))
+                        let l: Float = min(spanZ - 6, 20 + Float((idx * 5) % 8))
+                        let h: Float = 18 + Float((idx * 9) % 28)
+                        let mat = materials[idx % materials.count]
+                        addBuilding(into: root, x: cx + ox, z: cz, width: w, height: h, length: l, material: mat, hasCollision: true)
+                        addRoofAccent(into: root, x: cx + ox, y: h, z: cz, width: w, length: l)
+                        idx += 1
+                    }
+                }
+            }
         }
+    }
+
+    private func addRoofAccent(into root: SCNNode, x: Float, y: Float, z: Float, width: Float, length: Float) {
+        let box = SCNBox(width: CGFloat(width * 0.45), height: 2.2, length: CGFloat(length * 0.45), chamferRadius: 0.2)
+        let mat = SCNMaterial()
+        mat.diffuse.contents = UIColor(white: 0.18, alpha: 1)
+        box.materials = [mat]
+        let node = SCNNode(geometry: box)
+        node.position = SCNVector3(x, y + 1.1, z)
+        root.addChildNode(node)
+    }
+
+    private func buildStreetLightsAndTrees(into root: SCNNode) {
+        let poleMat = SCNMaterial()
+        poleMat.diffuse.contents = UIColor(white: 0.22, alpha: 1)
+        poleMat.metalness.contents = 0.7
+
+        let lampMat = SCNMaterial()
+        lampMat.diffuse.contents = UIColor(red: 1.0, green: 0.92, blue: 0.72, alpha: 1)
+        lampMat.emission.contents = UIColor(red: 1.0, green: 0.88, blue: 0.60, alpha: 1)
+
+        let trunkMat = SCNMaterial()
+        trunkMat.diffuse.contents = UIColor(red: 0.36, green: 0.22, blue: 0.12, alpha: 1)
+        let leafMat = texturedMaterial(
+            named: "park_grass",
+            fallbackColor: UIColor(red: 0.12, green: 0.52, blue: 0.22, alpha: 1),
+            repeatX: 2,
+            repeatY: 2
+        )
+
+        // Streetlights along major avenues (x = -120, 0, 120)
+        for rx in [-120, 0, 120] as [Float] {
+            for z in stride(from: -260, through: 260, by: 52) {
+                let fz = Float(z)
+                if fz > 48 && fz < 112 { continue }
+                let pole = SCNCylinder(radius: 0.18, height: 6.5)
+                pole.materials = [poleMat]
+                let pNode = SCNNode(geometry: pole)
+                pNode.position = SCNVector3(rx + 10.5, 3.25, fz)
+                root.addChildNode(pNode)
+
+                let lamp = SCNSphere(radius: 0.42)
+                lamp.materials = [lampMat]
+                let lNode = SCNNode(geometry: lamp)
+                lNode.position = SCNVector3(rx + 10.5, 6.6, fz)
+                root.addChildNode(lNode)
+            }
+        }
+
+        // Boulevard trees along sidewalks
+        let treeSpots: [(Float, Float)] = [
+            (-131, -60), (-131, -20), (-131, 20), (-109, -120), (-109, -40), (-109, 20),
+            (-11, -120), (-11, -40), (-11, 20), (11, -120), (11, -40), (11, 20),
+            (109, -120), (109, 20), (131, -120), (131, -40), (131, 20),
+            (-131, 135), (-109, 135), (109, 135), (131, 135)
+        ]
+        for (tx, tz) in treeSpots {
+            addTree(into: root, x: tx, z: tz, trunkMat: trunkMat, leafMat: leafMat)
+        }
+    }
+
+    private func addTree(into root: SCNNode, x: Float, z: Float, trunkMat: SCNMaterial, leafMat: SCNMaterial) {
+        let trunk = SCNCylinder(radius: 0.75, height: 5.0)
+        trunk.materials = [trunkMat]
+        let tNode = SCNNode(geometry: trunk)
+        tNode.position = SCNVector3(x, 2.5, z)
+        root.addChildNode(tNode)
+
+        let crown = SCNSphere(radius: 3.6)
+        crown.materials = [leafMat]
+        let cNode = SCNNode(geometry: crown)
+        cNode.position = SCNVector3(x, 6.4, z)
+        root.addChildNode(cNode)
     }
 
     private func addBuilding(
