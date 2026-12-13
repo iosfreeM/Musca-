@@ -11,27 +11,11 @@ jobs:
   build-ios:
     name: Build Unsigned IPA
     runs-on: macos-15-intel
-    timeout-minutes: 25
-    env:
-      HOMEBREW_NO_AUTO_UPDATE: "1"
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Check Xcode environment
-        run: |
-          sw_vers
-          uname -m
-          xcodebuild -version
-
-      - name: Install XcodeGen
-        run: |
-          command -v xcodegen || brew install xcodegen
-
-      - name: Generate Xcode project
-        run: |
-          xcodegen generate
 
       - name: Build unsigned iOS app (Release)
         run: |
