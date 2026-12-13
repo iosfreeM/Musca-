@@ -355,6 +355,34 @@ struct TuningModal: View {
                             }
                         }
 
+                        // Wheel Rims & Paint
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Диски и покраска колёс (900 ₽)")
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundColor(.white)
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 8) {
+                                    ForEach(RimStyle.allCases, id: \.rawValue) { rim in
+                                        let active = (t.rimStyle == rim)
+                                        Button {
+                                            if !active {
+                                                controller.applyTuningUpdate(for: kind, cost: rim == .stock ? 0 : 900) {
+                                                    $0.rimStyle = rim
+                                                }
+                                            }
+                                        } label: {
+                                            Text(rim.title)
+                                                .font(.system(size: 11, weight: .bold))
+                                                .padding(.horizontal, 10)
+                                                .padding(.vertical, 6)
+                                                .background(RoundedRectangle(cornerRadius: 8).fill(active ? Color.orange : Color.white.opacity(0.14)))
+                                                .foregroundColor(active ? .black : .white)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
                         // Neon Underglow
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Неоновая подсветка днища (1000 ₽)")
