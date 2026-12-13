@@ -288,10 +288,134 @@ final class VehicleEntity {
     }
 }
 
-final class PedestrianEntity {
-    let node = SCNNode()
+struct HumanRig {
+    let root = SCNNode()
+    let bodyPivot = SCNNode()
+    let headNode = SCNNode()
+    let leftArm = SCNNode()
+    let rightArm = SCNNode()
     let leftLeg = SCNNode()
     let rightLeg = SCNNode()
+
+    static func loadTex(_ name: String) -> UIImage? {
+        guard let path = Bundle.main.path(forResource: name, ofType: "png") else { return nil }
+        return UIImage(contentsOfFile: path)
+    }
+
+    init(jacketTint: UIColor?, hairColor: UIColor, scale: Float = 1.0) {
+        root.scale = SCNVector3(scale, scale, scale)
+
+        let skinColor = UIColor(red: 0.90, green: 0.75, blue: 0.63, alpha: 1)
+        let skinMat = SCNMaterial()
+        skinMat.diffuse.contents = skinColor
+        skinMat.roughness.contents = 0.7
+
+        let jacketMat = SCNMaterial()
+        if let jImg = Self.loadTex("player_jacket") {
+            jacketMat.diffuse.contents = jImg
+            if let tint = jacketTint {
+                jacketMat.multiply.contents = tint
+            }
+        } else {
+            jacketMat.diffuse.contents = jacketTint ?? UIColor(red: 0.14, green: 0.16, blue: 0.22, alpha: 1)
+        }
+        jacketMat.roughness.contents = 0.55
+
+        let denimMat = SCNMaterial()
+        if let dImg = Self.loadTex("char_denim") {
+            denimMat.diffuse.contents = dImg
+        } else {
+            denimMat.diffuse.contents = UIColor(red: 0.12, green: 0.20, blue: 0.42, alpha: 1)
+        }
+        denimMat.roughness.contents = 0.75
+
+        let shoeMat = SCNMaterial()
+        shoeMat.diffuse.contents = UIColor(white: 0.10, alpha: 1)
+        shoeMat.roughness.contents = 0.5
+
+        let hairMat = SCNMaterial()
+        hairMat.diffuse.contents = hairColor
+        hairMat.roughness.contents = 0.85
+
+        // Body pivot at hip height (0.84) for natural stride & lean
+        bodyPivot.position = SCNVector3(0, 0.84, 0)
+        root.addChildNode(bodyPivot)
+
+        // Torso
+        let torso = SCNBox(width: 0.54, height: 0.72, length: 0.28, chamferRadius: 0.08)
+        torso.materials = [jacketMat]
+        let torsoNode = SCNNode(geometry: torso)
+        torsoNode.position = SCNVector3(0, 0.36, 0)
+        bodyPivot.addChildNode(torsoNode)
+
+        // Neck
+        let neck = SCNCylinder(radius: 0.08, height: 0.12)
+        neck.materials = [skinMat]
+        let neckNode = SCNNode(geometry: neck)
+        neckNode.position = SCNVector3(0, 0.76, 0)
+        bodyPivot.addChildNode(neckNode)
+
+        // Sculpted Head with realistic face texture on front (+Z) and hair on top/back
+        let headBox = SCNBox(width: 0.30, height: 0.34, length: 0.30, chamferRadius: 0.09)
+        let faceMat = SCNMaterial()
+        if let fImg = Self.loadTex("char_face") {
+            faceMat.diffuse.contents = fImg
+        } else {
+            faceMat.diffuse.contents = skinColor
+        }
+        faceMat.roughness.contents = 0.65
+        // SCNBox material order: [front (+Z), right (+X), back (-Z), left (-X), top (+Y), bottom (-Y)]
+        headBox.materials = [faceMat, skinMat, hairMat, skinMat, hairMat, skinMat]
+        headNode.geometry = headBox
+        headNode.position = SCNVector3(0, 0.96, 0)
+        bodyPivot.addChildNode(headNode)
+
+        // Hair cap on top
+        let hairCap = SCNBox(width: 0.31, height: 0.11, length: 0.31, chamferRadius: 0.05)
+        hairCap.materials = [hairMat]
+        let hairNode = SCNNode(geometry: hairCap)
+        hairNode.position = SCNVector3(0, 0.14, -0.015)
+        headNode.addChildNode(hairNode)
+
+        // Shoulder-pivoted Arms (sleeve + forearm + hand)
+        let sleeveGeo = SCNBox(width: 0.15, height: 0.52, length: 0.16, chamferRadius: 0.05)
+        sleeveGeo.materials = [jacketMat]
+        let handGeo = SCNSphere(radius: 0.068)
+        handGeo.materials = [skinMat]
+
+        for (armPivot, sideX) in [(leftArm, Float(-0.36)), (rightArm, Float(0.36))] {
+            armPivot.position = SCNVector3(sideX, 0.64, 0)
+            let sleeve = SCNNode(geometry: sleeveGeo)
+            sleeve.position = SCNVector3(0, -0.24, 0)
+            armPivot.addChildNode(sleeve)
+            let hand = SCNNode(geometry: handGeo)
+            hand.position = SCNVector3(0, -0.53, 0)
+            armPivot.addChildNode(hand)
+            bodyPivot.addChildNode(armPivot)
+        }
+
+        // Hip-pivoted Legs (denim + sneaker)
+        let legGeo = SCNBox(width: 0.21, height: 0.74, length: 0.22, chamferRadius: 0.05)
+        legGeo.materials = [denimMat]
+        let shoeGeo = SCNBox(width: 0.22, height: 0.12, length: 0.31, chamferRadius: 0.04)
+        shoeGeo.materials = [shoeMat]
+
+        for (legPivot, sideX) in [(leftLeg, Float(-0.14)), (rightLeg, Float(0.14))] {
+            legPivot.position = SCNVector3(sideX, 0.84, 0)
+            let legMesh = SCNNode(geometry: legGeo)
+            legMesh.position = SCNVector3(0, -0.37, 0)
+            legPivot.addChildNode(legMesh)
+            let shoeMesh = SCNNode(geometry: shoeGeo)
+            shoeMesh.position = SCNVector3(0, -0.78, 0.04)
+            legPivot.addChildNode(shoeMesh)
+            root.addChildNode(legPivot)
+        }
+    }
+}
+
+final class PedestrianEntity {
+    let node: SCNNode
+    let rig: HumanRig
     var yaw: Float
     var walkPhase: Float = Float.random(in: 0...6)
     var respawnTimer: Float = 0
@@ -299,37 +423,16 @@ final class PedestrianEntity {
 
     init(position: SCNVector3, yaw: Float, shirtColor: UIColor) {
         self.yaw = yaw
-        node.position = position
-        node.eulerAngles.y = yaw
-
-        let torso = SCNBox(width: 0.56, height: 0.78, length: 0.32, chamferRadius: 0.06)
-        let tMat = SCNMaterial()
-        tMat.diffuse.contents = shirtColor
-        torso.materials = [tMat]
-        let tNode = SCNNode(geometry: torso)
-        tNode.position = SCNVector3(0, 1.18, 0)
-        node.addChildNode(tNode)
-
-        let head = SCNSphere(radius: 0.21)
-        let hMat = SCNMaterial()
-        hMat.diffuse.contents = UIColor(red: 0.92, green: 0.78, blue: 0.66, alpha: 1)
-        head.materials = [hMat]
-        let hNode = SCNNode(geometry: head)
-        hNode.position = SCNVector3(0, 1.80, 0)
-        node.addChildNode(hNode)
-
-        let legGeo = SCNBox(width: 0.20, height: 0.76, length: 0.22, chamferRadius: 0.04)
-        let lMat = SCNMaterial()
-        lMat.diffuse.contents = UIColor(red: 0.14, green: 0.16, blue: 0.22, alpha: 1)
-        legGeo.materials = [lMat]
-
-        leftLeg.geometry = legGeo
-        leftLeg.position = SCNVector3(-0.15, 0.38, 0)
-        node.addChildNode(leftLeg)
-
-        rightLeg.geometry = legGeo
-        rightLeg.position = SCNVector3(0.15, 0.38, 0)
-        node.addChildNode(rightLeg)
+        let hairs: [UIColor] = [
+            UIColor(red: 0.12, green: 0.09, blue: 0.07, alpha: 1),
+            UIColor(red: 0.28, green: 0.18, blue: 0.10, alpha: 1),
+            UIColor(red: 0.45, green: 0.35, blue: 0.20, alpha: 1),
+            UIColor(white: 0.15, alpha: 1)
+        ]
+        self.rig = HumanRig(jacketTint: shirtColor, hairColor: hairs.randomElement()!, scale: 0.96)
+        self.node = rig.root
+        self.node.position = position
+        self.node.eulerAngles.y = yaw
     }
 }
 
@@ -372,9 +475,10 @@ final class MoscowGameController: NSObject, ObservableObject, SCNSceneRendererDe
     var isSprinting: Bool = false
 
     private let cameraNode = SCNNode()
-    private let playerNode = SCNNode()
-    private var leftLeg = SCNNode()
-    private var rightLeg = SCNNode()
+    private var playerRig = HumanRig(jacketTint: nil, hairColor: UIColor(red: 0.10, green: 0.08, blue: 0.06, alpha: 1), scale: 1.04)
+    private var playerNode: SCNNode { playerRig.root }
+    private var punchTimer: Float = 0
+    private var idleTime: Float = 0
     private let beaconNode = SCNNode()
     private let taxiBeaconNode = SCNNode()
 
@@ -521,37 +625,7 @@ final class MoscowGameController: NSObject, ObservableObject, SCNSceneRendererDe
     }
 
     private func buildPlayer() {
-        playerNode.position = SCNVector3(-180, 0, -60)
-
-        let jacketMat = SCNMaterial()
-        jacketMat.diffuse.contents = UIColor(red: 0.14, green: 0.16, blue: 0.22, alpha: 1)
-        let torso = SCNBox(width: 0.65, height: 0.85, length: 0.36, chamferRadius: 0.08)
-        torso.materials = [jacketMat]
-        let tNode = SCNNode(geometry: torso)
-        tNode.position = SCNVector3(0, 1.25, 0)
-        playerNode.addChildNode(tNode)
-
-        let head = SCNSphere(radius: 0.24)
-        let skinMat = SCNMaterial()
-        skinMat.diffuse.contents = UIColor(red: 0.92, green: 0.78, blue: 0.66, alpha: 1)
-        head.materials = [skinMat]
-        let hNode = SCNNode(geometry: head)
-        hNode.position = SCNVector3(0, 1.92, 0)
-        playerNode.addChildNode(hNode)
-
-        let pantsMat = SCNMaterial()
-        pantsMat.diffuse.contents = UIColor(red: 0.12, green: 0.22, blue: 0.45, alpha: 1)
-        let legGeo = SCNBox(width: 0.24, height: 0.82, length: 0.26, chamferRadius: 0.05)
-        legGeo.materials = [pantsMat]
-
-        leftLeg = SCNNode(geometry: legGeo)
-        leftLeg.position = SCNVector3(-0.18, 0.42, 0)
-        playerNode.addChildNode(leftLeg)
-
-        rightLeg = SCNNode(geometry: legGeo)
-        rightLeg.position = SCNVector3(0.18, 0.42, 0)
-        playerNode.addChildNode(rightLeg)
-
+        playerNode.position = SCNVector3(-130, 0, -70)
         scene.rootNode.addChildNode(playerNode)
     }
 
@@ -747,6 +821,7 @@ final class MoscowGameController: NSObject, ObservableObject, SCNSceneRendererDe
             CitySoundManager.shared.play(.siren)
             CitySoundManager.shared.haptic(.light)
         } else {
+            punchTimer = 0.28
             CitySoundManager.shared.play(.punch)
             CitySoundManager.shared.haptic(.medium)
             if let v = nearestVehicle, v.kind == .police {
@@ -825,11 +900,13 @@ final class MoscowGameController: NSObject, ObservableObject, SCNSceneRendererDe
     }
 
     private func updateOnFoot(dt: Float) {
+        idleTime += dt
+        if punchTimer > 0 { punchTimer -= dt }
+
         let j = moveJoystick
         let len = hypot(Float(j.dx), Float(j.dy))
         if len > 0.08 {
             let speed: Float = isSprinting ? 14.5 : 8.5
-            // Move relative to current cameraYaw so UP is always forward into the screen
             let fwdX = sin(cameraYaw)
             let fwdZ = cos(cameraYaw)
             let rightX = -cos(cameraYaw)
@@ -851,15 +928,42 @@ final class MoscowGameController: NSObject, ObservableObject, SCNSceneRendererDe
                 playerNode.position.z = tryZ
             }
 
-            playerYaw = atan2(rawX, rawZ)
+            let targetYaw = atan2(rawX, rawZ)
+            var diff = targetYaw - playerYaw
+            while diff > .pi { diff -= .pi * 2 }
+            while diff < -.pi { diff += .pi * 2 }
+            playerYaw += diff * min(1.0, dt * 14.0)
             playerNode.eulerAngles.y = playerYaw
 
-            walkCycle += dt * (isSprinting ? 14 : 9)
-            leftLeg.eulerAngles.x = sin(walkCycle) * 0.55
-            rightLeg.eulerAngles.x = -sin(walkCycle) * 0.55
+            walkCycle += dt * (isSprinting ? 14.5 : 9.5)
+            let swingAmp: Float = isSprinting ? 0.72 : 0.52
+            playerRig.leftLeg.eulerAngles.x = sin(walkCycle) * swingAmp
+            playerRig.rightLeg.eulerAngles.x = -sin(walkCycle) * swingAmp
+            playerRig.leftArm.eulerAngles.x = -sin(walkCycle) * (swingAmp * 0.85)
+            if punchTimer <= 0 {
+                playerRig.rightArm.eulerAngles.x = sin(walkCycle) * (swingAmp * 0.85)
+            }
+            playerRig.bodyPivot.position.y = 0.84 + abs(sin(walkCycle)) * 0.045
+            playerRig.bodyPivot.eulerAngles.x = isSprinting ? 0.14 : 0.05
         } else {
-            leftLeg.eulerAngles.x = 0
-            rightLeg.eulerAngles.x = 0
+            // Smooth idle breathing & relaxed arms
+            playerRig.leftLeg.eulerAngles.x *= max(0, 1.0 - dt * 12)
+            playerRig.rightLeg.eulerAngles.x *= max(0, 1.0 - dt * 12)
+            playerRig.leftArm.eulerAngles.x = sin(idleTime * 2.2) * 0.05
+            if punchTimer <= 0 {
+                playerRig.rightArm.eulerAngles.x = -sin(idleTime * 2.2) * 0.05
+            }
+            playerRig.bodyPivot.position.y = 0.84 + sin(idleTime * 2.6) * 0.014
+            playerRig.bodyPivot.eulerAngles.x *= max(0, 1.0 - dt * 10)
+        }
+
+        // Punch animation override
+        if punchTimer > 0 {
+            let p = sin((punchTimer / 0.28) * .pi)
+            playerRig.rightArm.eulerAngles.x = -1.55 * p
+            playerRig.bodyPivot.eulerAngles.y = -0.35 * p
+        } else {
+            playerRig.bodyPivot.eulerAngles.y *= max(0, 1.0 - dt * 12)
         }
 
         var best: VehicleEntity?
@@ -954,9 +1058,12 @@ final class MoscowGameController: NSObject, ObservableObject, SCNSceneRendererDe
                 ped.node.eulerAngles.y = ped.yaw
             }
 
-            ped.walkPhase += dt * 6.0
-            ped.leftLeg.eulerAngles.x = sin(ped.walkPhase) * 0.4
-            ped.rightLeg.eulerAngles.x = -sin(ped.walkPhase) * 0.4
+            ped.walkPhase += dt * 6.5
+            ped.rig.leftLeg.eulerAngles.x = sin(ped.walkPhase) * 0.45
+            ped.rig.rightLeg.eulerAngles.x = -sin(ped.walkPhase) * 0.45
+            ped.rig.leftArm.eulerAngles.x = -sin(ped.walkPhase) * 0.38
+            ped.rig.rightArm.eulerAngles.x = sin(ped.walkPhase) * 0.38
+            ped.rig.bodyPivot.position.y = 0.84 + abs(sin(ped.walkPhase)) * 0.03
 
             if isDriving, let car = currentVehicle, abs(car.speed) > 6 {
                 let d = hypot(ped.node.position.x - car.node.position.x, ped.node.position.z - car.node.position.z)
